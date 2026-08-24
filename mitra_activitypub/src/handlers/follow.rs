@@ -9,7 +9,10 @@ use mitra_models::{
         DatabaseConnectionPool,
         DatabaseError,
     },
-    notifications::helpers::create_follow_request_notification,
+    notifications::helpers::{
+        create_follow_request_notification,
+        create_group_membership_request_notifications,
+    },
     relationships::queries::create_remote_follow_request_opt,
 };
 use mitra_validators::{
@@ -71,11 +74,18 @@ pub async fn handle_follow(
         return Ok(Some(Descriptor::object("Actor")));
     };
     if follow_request_created && target_account.profile().manually_approves_followers {
-        create_follow_request_notification(
-            db_client,
-            follow_request.source_id,
-            follow_request.target_id,
-        ).await?;
+        if target_account.profile().is_group() {
+            create_group_membership_request_notifications(
+                db_client,
+                follow_request.target_id,
+            ).await?;
+        } else {
+            create_follow_request_notification(
+                db_client,
+                follow_request.source_id,
+                follow_request.target_id,
+            ).await?;
+        };
     } else {
         let authority = Authority::from(&ap_client.instance);
         match accept_and_add_follower(

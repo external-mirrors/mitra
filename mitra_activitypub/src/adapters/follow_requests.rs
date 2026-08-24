@@ -5,8 +5,11 @@ use mitra_models::{
     accounts::types::User,
     activitypub::queries::add_relationship,
     database::{DatabaseClient, DatabaseError},
-    groups::helpers::leave_private_group,
-    notifications::helpers::create_follow_request_notification,
+    groups::helpers::{join_private_group, leave_private_group},
+    notifications::helpers::{
+        create_follow_request_notification,
+        create_group_membership_request_notifications,
+    },
     profiles::types::DbActorProfile,
     relationships::{
         helpers::create_follow_request,
@@ -29,16 +32,24 @@ use crate::{
     utils::parse_id_from_db_lenient,
 };
 
+// Returns the follower profile
 pub async fn accept_and_add_follower(
     authority_root: &AuthorityRoot,
     db_client: &mut impl DatabaseClient,
     follow_request_id: Uuid,
-) -> Result<(), DatabaseError> {
+) -> Result<DbActorProfile, DatabaseError> {
     let mut transaction = db_client.transaction().await?;
     let relationship_id =
         follow_request_accepted(&mut transaction, follow_request_id).await?;
     let RelationshipDetailed { source, target, .. } =
         get_relationship_by_id(&transaction, relationship_id).await?;
+    if target.is_private_group() {
+        join_private_group(
+            &transaction,
+            source.id,
+            target.id,
+        ).await?;
+    };
     let source_actor_data = get_actor_data(authority_root, &source);
     let target_actor_data = get_actor_data(authority_root, &target);
     if let Some(followers_id) = target_actor_data.followers {
@@ -67,7 +78,7 @@ pub async fn accept_and_add_follower(
         log::warn!("actor doesn't have followers collection");
     };
     transaction.commit().await?;
-    Ok(())
+    Ok(source)
 }
 
 pub async fn follow_or_create_request(
@@ -83,6 +94,7 @@ pub async fn follow_or_create_request(
     ).await {
         Ok(follow_request) => {
             if let Some(ref remote_actor) = target_profile.actor_json {
+                // Remote target
                 prepare_follow(
                     db_client,
                     instance,
@@ -91,11 +103,18 @@ pub async fn follow_or_create_request(
                     follow_request.id,
                 ).await?.enqueue(db_client).await?;
             } else if target_profile.manually_approves_followers {
-                create_follow_request_notification(
-                    db_client,
-                    current_user.id,
-                    target_profile.id,
-                ).await?;
+                if target_profile.is_group() {
+                    create_group_membership_request_notifications(
+                        db_client,
+                        target_profile.id,
+                    ).await?;
+                } else {
+                    create_follow_request_notification(
+                        db_client,
+                        current_user.id,
+                        target_profile.id,
+                    ).await?;
+                };
             } else {
                 // Auto-accept if local profile is not locked
                 let authority = Authority::from(instance);
@@ -114,24 +133,39 @@ pub async fn follow_or_create_request(
     Ok(())
 }
 
+pub async fn unfollow_and_leave(
+    db_client: &mut impl DatabaseClient,
+    source: &DbActorProfile,
+    target: &DbActorProfile,
+) -> Result<Option<(Uuid, bool)>, DatabaseError> {
+    let mut transaction = db_client.transaction().await?;
+    let maybe_follow_request_deleted = unfollow(
+        &mut transaction,
+        source.id,
+        target.id,
+    ).await?;
+    if target.is_private_group() {
+        leave_private_group(
+            &transaction,
+            source.id,
+            target.id,
+        ).await?;
+    };
+    transaction.commit().await?;
+    Ok(maybe_follow_request_deleted)
+}
+
 pub async fn unfollow_and_undo(
     db_client: &mut impl DatabaseClient,
     instance: &Instance,
     source: &User,
     target: &DbActorProfile,
 ) -> Result<(), DatabaseError> {
-    let maybe_follow_request_deleted = unfollow(
+    let maybe_follow_request_deleted = unfollow_and_leave(
         db_client,
-        source.id,
-        target.id,
+        &source.profile,
+        target,
     ).await?;
-    if target.is_private_group() {
-        leave_private_group(
-            db_client,
-            source.id,
-            target.id,
-        ).await?;
-    };
     if let Some(ref remote_actor) = target.actor_json {
         // Remote follow
         let (
@@ -178,11 +212,12 @@ mod tests {
             target.id,
         ).await.unwrap();
         // Should succeed even if actor JSON is not stored
-        accept_and_add_follower(
+        let returned_source = accept_and_add_follower(
             authority.root(),
             db_client,
             follow_request.id,
         ).await.unwrap();
+        assert_eq!(returned_source.id, source.id);
         let is_follower = has_relationship(
             db_client,
             source.id,

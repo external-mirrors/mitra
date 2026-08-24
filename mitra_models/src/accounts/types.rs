@@ -461,6 +461,7 @@ pub struct AutomatedAccountData {
     pub bio: Option<String>,
     pub bio_source: Option<String>,
     pub emojis: Vec<Uuid>,
+    pub manually_approves_followers: bool,
     pub account_type: AutomatedAccountType,
     pub rsa_secret_key: RsaSecretKey,
     pub ed25519_secret_key: Ed25519SecretKey,

@@ -9,6 +9,7 @@ use mitra_config::Instance;
 use mitra_models::{
     accounts::types::AutomatedAccountDetailed,
     database::{DatabaseClient, DatabaseError},
+    groups::types::GroupType,
     profiles::types::DbActorProfile,
 };
 use mitra_utils::id::generate_ulid;
@@ -61,6 +62,17 @@ fn build_group_announce(
     );
     let canonical_followers =
         LocalActorCollection::Followers.of(&canonical_actor_id.to_string());
+    let (primary_audience, secondary_audience) = match group.group_type() {
+        Some(GroupType::Public) => (
+            vec![id_builder.build_unchecked(AP_PUBLIC)],
+            vec![id_builder.build_unchecked(&canonical_followers)],
+        ),
+        Some(GroupType::Private) => (
+            vec![id_builder.build_unchecked(&canonical_followers)],
+            vec![],
+        ),
+        _ => (vec![], vec![]),
+    };
     GroupAnnounce {
         _context: build_default_context(),
         activity_type: ANNOUNCE.to_owned(),
@@ -68,8 +80,8 @@ fn build_group_announce(
         actor: id_builder.build(&canonical_actor_id),
         object: group_activity,
         audience: id_builder.build(&canonical_actor_id),
-        to: vec![id_builder.build_unchecked(AP_PUBLIC)],
-        cc: vec![id_builder.build_unchecked(&canonical_followers)],
+        to: primary_audience,
+        cc: secondary_audience,
     }
 }
 
@@ -104,7 +116,7 @@ pub async fn prepare_group_announce(
 mod tests {
     use serde_json::json;
     use mitra_models::{
-        profiles::types::DbActorProfile,
+        profiles::types::{ActorType, DbActorProfile},
     };
     use super::*;
 
@@ -113,7 +125,11 @@ mod tests {
     #[test]
     fn test_build_group_announce() {
         let authority = Authority::server_unchecked(INSTANCE_URI);
-        let group = DbActorProfile::local_for_test("group");
+        let group = {
+            let mut profile = DbActorProfile::local_for_test("group");
+            profile.actor_type = ActorType::Group;
+            profile
+        };
         let group_activity = json!({"type": "Create"});
         let activity = build_group_announce(
             &authority,
@@ -136,5 +152,29 @@ mod tests {
             activity.cc[0].to_string(),
             "https://social.example/users/group/followers",
         );
+    }
+
+    #[test]
+    fn test_build_group_announce_private_group() {
+        let authority = Authority::server_unchecked(INSTANCE_URI);
+        let group = {
+            let mut profile = DbActorProfile::local_for_test("group");
+            profile.actor_type = ActorType::Group;
+            profile.manually_approves_followers = true;
+            profile
+        };
+        let group_activity = json!({"type": "Create"});
+        let activity = build_group_announce(
+            &authority,
+            &group,
+            group_activity.clone(),
+        );
+        assert_eq!(activity.audience, activity.actor);
+        assert_eq!(activity.to.len(), 1);
+        assert_eq!(
+            activity.to[0].to_string(),
+            "https://social.example/users/group/followers",
+        );
+        assert_eq!(activity.cc.is_empty(), true);
     }
 }

@@ -30,6 +30,7 @@ pub enum EventType {
     SignUp,
     SubscriberLeaving,
     ModerationWarning,
+    GroupMembershipRequest,
 }
 
 impl From<EventType> for i16 {
@@ -48,6 +49,7 @@ impl From<EventType> for i16 {
             EventType::SignUp => 11,
             EventType::SubscriberLeaving => 12,
             EventType::ModerationWarning => 13,
+            EventType::GroupMembershipRequest => 14,
         }
     }
 }
@@ -70,6 +72,7 @@ impl TryFrom<i16> for EventType {
             11 => Self::SignUp,
             12 => Self::SubscriberLeaving,
             13 => Self::ModerationWarning,
+            14 => Self::GroupMembershipRequest,
             _ => return Err(DatabaseTypeError),
         };
         Ok(event_type)

@@ -20,6 +20,7 @@ use super::types::{GroupCreateData, GroupType};
 impl GroupCreateData {
     pub fn for_test(username: &str) -> Self {
         Self {
+            group_type: GroupType::Public,
             username: username.to_owned(),
             bio: None,
             bio_source: None,

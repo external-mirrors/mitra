@@ -1,8 +1,9 @@
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
 
 use mitra_activitypub::authority::Authority;
 use mitra_models::{
-    groups::types::GroupFilter,
+    groups::types::{GroupFilter, GroupType},
     relationships::types::{
         RelatedActorProfile,
         RelationshipType,
@@ -11,15 +12,34 @@ use mitra_models::{
 use mitra_validators::errors::ValidationError;
 
 use crate::mastodon_api::{
-    accounts::types::Account,
+    accounts::types::{
+        Account,
+        GROUP_TYPE_PRIVATE,
+        GROUP_TYPE_PUBLIC,
+    },
     media_server::ClientMediaServer,
     pagination::PageSize,
 };
 
+fn default_group_type() -> String { GROUP_TYPE_PUBLIC.to_owned() }
+
 #[derive(Deserialize)]
 pub struct GroupCreateForm {
+    #[serde(default = "default_group_type")]
+    group_type: String,
     pub name: String,
     pub description: Option<String>,
+}
+
+impl GroupCreateForm {
+    pub fn group_type(&self) -> Result<GroupType, ValidationError> {
+        let group_type = match self.group_type.as_str() {
+            GROUP_TYPE_PUBLIC => GroupType::Public,
+            GROUP_TYPE_PRIVATE => GroupType::Private,
+            _ => return Err(ValidationError("invalid group type")),
+        };
+        Ok(group_type)
+    }
 }
 
 #[derive(Serialize)]
@@ -86,4 +106,9 @@ impl Affiliation {
             },
         }
     }
+}
+
+#[derive(Deserialize)]
+pub struct MembershipRequestForm {
+    pub member_id: Uuid,
 }

@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Added support for creating private groups.
+- Added API endpoints for managing membership requests in private groups.
+
 ### Changed
 
 - Return `404 Not Found` when trying to edit or delete post authored by another user.

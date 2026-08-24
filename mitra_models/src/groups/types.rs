@@ -4,7 +4,7 @@ use apx_core::crypto::{
 };
 use uuid::Uuid;
 
-#[derive(PartialEq)]
+#[derive(Debug, PartialEq)]
 pub enum GroupType {
     Public,
     Private,
@@ -13,6 +13,7 @@ pub enum GroupType {
 }
 
 pub struct GroupCreateData {
+    pub group_type: GroupType,
     pub username: String,
     pub bio: Option<String>,
     pub bio_source: Option<String>,

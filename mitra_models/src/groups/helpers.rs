@@ -42,6 +42,7 @@ pub async fn create_group(
         bio: group_data.bio,
         bio_source: group_data.bio_source,
         emojis: group_data.emojis,
+        manually_approves_followers: matches!(group_data.group_type, GroupType::Private),
         account_type: AutomatedAccountType::Group,
         rsa_secret_key: group_data.rsa_secret_key,
         ed25519_secret_key: group_data.ed25519_secret_key,
@@ -280,6 +281,7 @@ mod tests {
         let group_name = "tesgroup";
         let group_description = "my group";
         let group_data = GroupCreateData {
+            group_type: GroupType::Public,
             username: group_name.to_owned(),
             bio: Some(group_description.to_owned()),
             bio_source: Some(group_description.to_owned()),
@@ -296,6 +298,7 @@ mod tests {
         let profile = group.profile;
         assert_eq!(profile.automated_account_id.is_some(), true);
         assert_eq!(profile.is_group(), true);
+        assert_eq!(profile.group_type(), Some(GroupType::Public));
         assert_eq!(profile.username, group_name);
         assert_eq!(profile.bio.unwrap(), group_description);
         assert_eq!(profile.bio_source.unwrap(), group_description);
@@ -306,6 +309,26 @@ mod tests {
             RelationshipType::GroupAdmin,
         ).await.unwrap();
         assert_eq!(is_admin, true);
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn test_create_private_group() {
+        let db_client = &mut create_test_database().await;
+        let user = create_test_user(db_client, "user").await;
+        let group_data = GroupCreateData {
+            group_type: GroupType::Private,
+            ..GroupCreateData::for_test("testprivategroup")
+        };
+        let group = create_group(
+            db_client,
+            user.id,
+            group_data,
+        ).await.unwrap();
+        assert_eq!(group.account_type, AutomatedAccountType::Group);
+        let profile = group.profile;
+        assert_eq!(profile.is_group(), true);
+        assert_eq!(profile.group_type(), Some(GroupType::Private));
     }
 
     #[tokio::test]

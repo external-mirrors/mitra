@@ -24,14 +24,12 @@ use mitra_models::{
         delete_reaction,
         get_remote_reaction_by_activity_id,
     },
-    relationships::queries::{
-        get_follow_request_by_remote_activity_id,
-        unfollow,
-    },
+    relationships::queries::get_follow_request_by_remote_activity_id,
 };
 use mitra_validators::errors::ValidationError;
 
 use crate::{
+    adapters::follow_requests::unfollow_and_leave,
     builders::add_context_activity::sync_conversation,
     c2s::followers::remove_follower,
     identifiers::canonicalize_id,
@@ -67,9 +65,14 @@ async fn handle_undo_follow(
         .resolve(ap_client, db_pool, &target_actor_id)
         .await?;
     let db_client = &mut **get_database_client(db_pool).await?;
-    match unfollow(db_client, source_profile.id, target_profile.id).await {
+    match unfollow_and_leave(
+        db_client,
+        &source_profile,
+        &target_profile,
+    ).await {
         Ok(_) => {
             if target_profile.has_portable_account() {
+                // Not to be confused with relationships::helpers::remove_follower
                 remove_follower(db_client, &source_profile, &target_profile).await?;
             };
         },
@@ -117,12 +120,12 @@ pub async fn handle_undo(
             if follow_request.source_id != actor_profile.id {
                 return Err(ValidationError("actor is not a follower").into());
             };
-            unfollow(
-                db_client,
-                follow_request.source_id,
-                follow_request.target_id,
-            ).await?;
             let target = get_profile_by_id(db_client, follow_request.target_id).await?;
+            unfollow_and_leave(
+                db_client,
+                &actor_profile,
+                &target,
+            ).await?;
             if target.has_portable_account() {
                 remove_follower(db_client, &actor_profile, &target).await?;
             };

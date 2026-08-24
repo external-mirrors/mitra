@@ -22,10 +22,16 @@ use mitra_activitypub::{
         users::{
             create_or_update_local_actor,
             delete_account,
+            get_actor_data,
         },
     },
     authority::Authority,
-    builders::update_person::prepare_update_person,
+    builders::{
+        accept_follow::prepare_accept_follow,
+        reject_follow::prepare_reject_follow,
+        update_person::prepare_update_person,
+    },
+    identifiers::group_membership_request_activity_id,
 };
 use mitra_config::Config;
 use mitra_models::{
@@ -46,13 +52,21 @@ use mitra_models::{
     },
     posts::helpers::can_create_post,
     profiles::{
-        queries::update_profile,
+        queries::{
+            get_profile_by_id,
+            update_profile,
+        },
         types::ProfileUpdateData,
     },
     relationships::{
         helpers::create_follow_request,
-        queries::get_followers_paginated,
-        types::RelationshipType,
+        queries::{
+            follow_request_rejected,
+            get_follow_request_by_participants,
+            get_follow_requests_paginated,
+            get_followers_paginated,
+        },
+        types::{FollowRequestDirection, RelationshipType},
     },
 };
 use mitra_services::media::MediaServer;
@@ -78,6 +92,7 @@ use crate::{
         },
         auth::get_current_user,
         errors::MastodonError,
+        follow_requests::types::RequestListQueryParams,
         media_server::ClientMediaServer,
         pagination::{get_last_item, get_paginated_response},
     },
@@ -89,6 +104,7 @@ use super::types::{
     GroupListQueryParams,
     GroupSource,
     GroupUpdateForm,
+    MembershipRequestForm,
 };
 
 #[post("")]
@@ -118,6 +134,7 @@ async fn create_group_view(
     };
     let ed25519_secret_key = generate_ed25519_key();
     let mut group_data = GroupCreateData {
+        group_type: group_form.group_type()?,
         username: group_form.name.clone(),
         bio: profile_text.bio,
         bio_source: maybe_bio_source,
@@ -373,6 +390,144 @@ async fn group_followers_view(
     Ok(response)
 }
 
+#[get("/{group_id}/membership_requests")]
+async fn group_membership_requests_view(
+    auth: BearerAuth,
+    config: web::Data<Config>,
+    connection_info: ConnectionInfo,
+    db_pool: web::Data<DatabaseConnectionPool>,
+    group_id: web::Path<Uuid>,
+    request_uri: Uri,
+    query_params: web::Query<RequestListQueryParams>,
+) -> Result<HttpResponse, MastodonError> {
+    let db_client = &mut **get_database_client(&db_pool).await?;
+    let current_user = get_current_user(db_client, auth.token()).await?;
+    let group = get_group_by_id(db_client, *group_id).await?;
+    if !can_manage_group(
+        db_client,
+        current_user.id,
+        group.id,
+    ).await? {
+        return Err(MastodonError::PermissionError);
+    };
+    let profiles = get_follow_requests_paginated(
+        db_client,
+        group.id,
+        FollowRequestDirection::Incoming,
+        query_params.max_id,
+        query_params.limit.inner(),
+    ).await?;
+    let maybe_last_id = get_last_item(&profiles, &query_params.limit)
+        .map(|item| item.related_id);
+    let base_url = get_request_base_url(connection_info);
+    let authority = Authority::from(&config.instance());
+    let media_server = ClientMediaServer::new(&config, &base_url);
+    let accounts: Vec<Account> = profiles.into_iter()
+        .map(|item| Account::from_profile(
+            &authority,
+            &media_server,
+            item.profile,
+        ))
+        .collect();
+    let response = get_paginated_response(
+        &base_url,
+        &request_uri,
+        accounts,
+        maybe_last_id,
+    );
+    Ok(response)
+}
+
+#[post("/{group_id}/membership_requests/accept")]
+async fn group_membership_request_accept_view(
+    auth: BearerAuth,
+    config: web::Data<Config>,
+    db_pool: web::Data<DatabaseConnectionPool>,
+    group_id: web::Path<Uuid>,
+    request_form: web::Json<MembershipRequestForm>,
+) -> Result<HttpResponse, MastodonError> {
+    let db_client = &mut **get_database_client(&db_pool).await?;
+    let current_user = get_current_user(db_client, auth.token()).await?;
+    // TODO: allow to approve requests in remote groups too
+    let group = get_group_account_by_id(db_client, *group_id).await?;
+    if !can_manage_group(
+        db_client,
+        current_user.id,
+        group.id,
+    ).await? {
+        return Err(MastodonError::PermissionError);
+    };
+    let follow_request = get_follow_request_by_participants(
+        db_client,
+        request_form.member_id,
+        group.id,
+    ).await?;
+    let instance = config.instance();
+    let authority = Authority::from(&instance);
+    let member = accept_and_add_follower(
+        authority.root(),
+        db_client,
+        follow_request.id,
+    ).await?;
+    // Send `Accept` to requestor
+    // TODO: send it to all members (followers)
+    let member_actor_data = get_actor_data(authority.root(), &member);
+    let activity_id =
+        group_membership_request_activity_id(authority.root(), &follow_request);
+    prepare_accept_follow(
+        db_client,
+        &instance,
+        &group,
+        &member_actor_data,
+        &activity_id,
+    ).await?.enqueue(db_client).await?;
+    let empty = serde_json::json!({});
+    Ok(HttpResponse::NoContent().json(empty))
+}
+
+#[post("/{group_id}/membership_requests/reject")]
+async fn group_membership_request_reject_view(
+    auth: BearerAuth,
+    config: web::Data<Config>,
+    db_pool: web::Data<DatabaseConnectionPool>,
+    group_id: web::Path<Uuid>,
+    request_form: web::Json<MembershipRequestForm>,
+) -> Result<HttpResponse, MastodonError> {
+    let db_client = &mut **get_database_client(&db_pool).await?;
+    let current_user = get_current_user(db_client, auth.token()).await?;
+    // TODO: allow to approve requests in remote groups too
+    let group = get_group_account_by_id(db_client, *group_id).await?;
+    if !can_manage_group(
+        db_client,
+        current_user.id,
+        group.id,
+    ).await? {
+        return Err(MastodonError::PermissionError);
+    };
+    let requestor =
+        get_profile_by_id(db_client, request_form.member_id).await?;
+    let follow_request = get_follow_request_by_participants(
+        db_client,
+        request_form.member_id,
+        group.id,
+    ).await?;
+    follow_request_rejected(db_client, follow_request.id).await?;
+    let instance = config.instance();
+    let authority = Authority::from(&instance);
+    let requestor_actor_data = get_actor_data(authority.root(), &requestor);
+    let activity_id =
+        group_membership_request_activity_id(authority.root(), &follow_request);
+    prepare_reject_follow(
+        db_client,
+        &instance,
+        &group,
+        &requestor_actor_data,
+        &activity_id,
+    ).await?.enqueue(db_client).await?;
+    let empty = serde_json::json!({});
+    Ok(HttpResponse::NoContent().json(empty))
+}
+
 pub fn group_api_scope() -> Scope {
     web::scope("/v1/groups")
         .service(create_group_view)
@@ -382,4 +537,7 @@ pub fn group_api_scope() -> Scope {
         .service(delete_group_view)
         .service(group_members_view)
         .service(group_followers_view)
+        .service(group_membership_requests_view)
+        .service(group_membership_request_accept_view)
+        .service(group_membership_request_reject_view)
 }

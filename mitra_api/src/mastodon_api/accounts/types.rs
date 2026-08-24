@@ -81,6 +81,9 @@ pub const AUTHENTICATION_METHOD_PASSWORD: &str = "password";
 pub const AUTHENTICATION_METHOD_EIP4361: &str = "eip4361";
 pub const AUTHENTICATION_METHOD_CAIP122_MONERO: &str = "caip122_monero";
 
+pub const GROUP_TYPE_PUBLIC: &str = "public";
+pub const GROUP_TYPE_PRIVATE: &str = "private";
+
 /// https://docs.joinmastodon.org/entities/field/
 #[derive(Serialize)]
 pub struct AccountField {
@@ -220,8 +223,8 @@ impl Account {
         let maybe_group_type = profile
             .group_type()
             .map(|group_type| match group_type {
-                GroupType::Public => "public",
-                GroupType::Private => "private",
+                GroupType::Public => GROUP_TYPE_PUBLIC,
+                GroupType::Private => GROUP_TYPE_PRIVATE,
             });
 
         let avatar_url = profile.avatar

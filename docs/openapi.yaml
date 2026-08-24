@@ -1212,6 +1212,12 @@ paths:
             schema:
               type: object
               properties:
+                group_type:
+                  description: The type of the group.
+                  type: string
+                  enum:
+                    - public
+                    - private
                 name:
                   description: The name of the group
                   type: string
@@ -1342,6 +1348,97 @@ paths:
                   $ref: '#/components/schemas/Affiliation'
         404:
           description: Group not found
+  /api/v1/groups/{group_id}/membership_requests:
+    get:
+      summary: List membership requests.
+      security:
+        - tokenAuth: []
+      parameters:
+        - $ref: '#/components/parameters/group_id'
+        - name: max_id
+          in: query
+          description: Return results with request ID older than this value.
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          description: Maximum number of results to return.
+          required: false
+          schema:
+            type: integer
+            default: 40
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                description: Profile list
+                type: array
+                items:
+                  $ref: '#/components/schemas/Account'
+          headers:
+            Link:
+              description: Link to the next page
+              schema:
+                type: string
+                example: '<https://social.example/api/v1/groups/fbdfb032-74cc-4644-9a07-c2263dc31ecc/membership_requests?limit=40&max_id=b82c6e0b-36a6-4224-b5a3-f5d07c09574f>; rel="next"'
+        '400':
+          description: Invalid query parameters.
+        '403':
+          description: User doesn't have a permission to manage this group.
+        '404':
+          description: Group doesn't exist.
+  /api/v1/groups/{group_id}/membership_requests/accept:
+    post:
+      summary: Accept the group membership request.
+      security:
+        - tokenAuth: []
+      parameters:
+        - $ref: '#/components/parameters/group_id'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                member_id:
+                  description: The ID of the requestor.
+                  type: string
+                  format: uuid
+      responses:
+        '204':
+          description: Successful operation
+        '403':
+          description: User doesn't have a permission to manage this group.
+        '404':
+          description: Group doesn't exist or membership request doesn't exist.
+  /api/v1/groups/{group_id}/membership_requests/reject:
+    post:
+      summary: Reject the group membership request.
+      security:
+        - tokenAuth: []
+      parameters:
+        - $ref: '#/components/parameters/group_id'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                member_id:
+                  description: The ID of the requestor.
+                  type: string
+                  format: uuid
+      responses:
+        '204':
+          description: Successful operation
+        '403':
+          description: User doesn't have a permission to manage this group.
+        '404':
+          description: Group doesn't exist or membership request doesn't exist.
   /api/v1/groups/{group_id}/followers:
     get:
       summary: List group followers.
@@ -4344,6 +4441,7 @@ components:
             - move
             - admin.sign_up
             - moderation_warning
+            - group_membership_request
           example: favourite
         subtype:
           description: The subtype of the event.
