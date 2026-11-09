@@ -42,10 +42,11 @@ k256 = { version = "0.13.0", default-features = false, features = ["std", "ecdsa
   generic-array = "=0.14.7"
 # Used to generate random numbers
 rand = "0.8.4"
+rand_10 = { package = "rand", version = "0.10.0" }
 # Used for working with regular expressions
 regex = "1.10.6"
 # Used for working with RSA keys
-rsa = "0.9.9"
+rsa = { version = "0.10.0", features = ["pkcs1v15"] }
 pem = "3.0.4"
 # Used for serialization/deserialization
 serde = { version = "1.0.186", features = ["derive"] }
@@ -55,7 +56,7 @@ serde_json_canonicalizer = "0.3.1"
 # Used to parse Structured Field Values
 sfv = "0.11.0"
 # Used to calculate SHA2 hashes
-sha2 = { version = "0.10.6", features = ["oid"] }
+sha2 = { version = "0.11.0", features = ["oid"] }
 # Used to calculate keccak-256 hashes
 sha3 = "0.10.6"
 # Used for creating error types
@@ -69,6 +70,7 @@ percent-encoding = "2.3.1"
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 # https://docs.rs/getrandom/#webassembly-support
 getrandom =  { version = "0.2", features = ["js"] }
+getrandom_0_4 = { package = "getrandom", version = "0.4", features = ["wasm_js"] }
 
 # No other way to enable feature for a specific target
 # https://github.com/rust-lang/cargo/issues/1197

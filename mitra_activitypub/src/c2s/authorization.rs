@@ -274,7 +274,7 @@ mod tests {
                 "attachment": {
                     "id": "https://social.example/actors/1/key",
                     "owner": "https://social.example/actors/1",
-                    "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBAOIh58ZQbo45MuZvv1nMWAzTzN9oghNC\nbxJkFEFD1Y49LEeNHMk6GrPByUz8kn4y8Hf6brb+DVm7ZW4cdhOx1TsCAwEAAQ==\n-----END PUBLIC KEY-----",
+                    "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC8GBBfi7EX2ToWtjgSb56IC9tB\nz/454lijFKrEtLfy5DFVJFf3nkmNU/LSFxHQK8yyN9NtByUXA+irLJZ1YWUHlZZ7\nmScvs2Ij4SBv8Ux07MQGKv71kodFkH/0WEPl2TjOtxiq6a9pTIowT77w85YXH0ws\nzYkwnIaymo/uryRnKQIDAQAB\n-----END PUBLIC KEY-----",
                 },
             },
         });

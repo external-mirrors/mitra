@@ -375,7 +375,7 @@ mod tests {
                 "created": "2023-02-24T23:36:38Z",
                 "verificationMethod": "https://example.org/users/test#main-key",
                 "proofPurpose": "assertionMethod",
-                "proofValue": "z4vYn27QHCnW8Lj3o6R9GCRp85BuM3SP2JoMCysBMhvEKu3mnR3FNEDWNtPaJCo27mWqmB68FxR2bppnAr4Qrvxu5",
+                "proofValue": "z5VmqXJWHVdcqwhFXkBhFBL1BbVQ3Kifx3AhLhBFHzDqcvvYypc6wsVBhezkCwqk5tm5VgpkWNLDs46YLYQpze1fHhe95bvnrbtipUqCT6RSjrxVmHg982p1gywUyQSNDuRwRfE1UzEpxLxR6w24TB51prMsbwYSg1X3G8tQ2PogDFk5",
             },
         });
         assert_eq!(result, expected_result);
