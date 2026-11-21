@@ -2032,7 +2032,7 @@ dependencies = [
 
 [[package]]
 name = "mitra"
-version = "6.0.1"
+version = "6.0.2-dev"
 dependencies = [
  "anyhow",
  "clap",
@@ -2047,7 +2047,7 @@ dependencies = [
 
 [[package]]
 name = "mitra_activitypub"
-version = "6.0.1"
+version = "6.0.2-dev"
 dependencies = [
  "apx_core",
  "apx_sdk",
@@ -2074,7 +2074,7 @@ dependencies = [
 
 [[package]]
 name = "mitra_adapters"
-version = "6.0.1"
+version = "6.0.2-dev"
 dependencies = [
  "apx_core",
  "apx_sdk",
@@ -2098,7 +2098,7 @@ dependencies = [
 
 [[package]]
 name = "mitra_api"
-version = "6.0.1"
+version = "6.0.2-dev"
 dependencies = [
  "actix-cors",
  "actix-files",
@@ -2138,7 +2138,7 @@ dependencies = [
 
 [[package]]
 name = "mitra_cli"
-version = "6.0.1"
+version = "6.0.2-dev"
 dependencies = [
  "anyhow",
  "apx_core",
@@ -2161,7 +2161,7 @@ dependencies = [
 
 [[package]]
 name = "mitra_config"
-version = "6.0.1"
+version = "6.0.2-dev"
 dependencies = [
  "apx_core",
  "dotenvy",
@@ -2176,7 +2176,7 @@ dependencies = [
 
 [[package]]
 name = "mitra_models"
-version = "6.0.1"
+version = "6.0.2-dev"
 dependencies = [
  "apx_core",
  "chrono",
@@ -2204,7 +2204,7 @@ dependencies = [
 
 [[package]]
 name = "mitra_services"
-version = "6.0.1"
+version = "6.0.2-dev"
 dependencies = [
  "anyhow",
  "apx_core",
@@ -2227,7 +2227,7 @@ dependencies = [
 
 [[package]]
 name = "mitra_utils"
-version = "6.0.1"
+version = "6.0.2-dev"
 dependencies = [
  "ammonia",
  "apx_core",
@@ -2253,7 +2253,7 @@ dependencies = [
 
 [[package]]
 name = "mitra_validators"
-version = "6.0.1"
+version = "6.0.2-dev"
 dependencies = [
  "apx_core",
  "mitra_models",
@@ -2266,7 +2266,7 @@ dependencies = [
 
 [[package]]
 name = "mitra_workers"
-version = "6.0.1"
+version = "6.0.2-dev"
 dependencies = [
  "anyhow",
  "apx_sdk",
