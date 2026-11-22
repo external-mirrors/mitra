@@ -57,6 +57,7 @@ use mitra_models::{
     posts::helpers::{
         add_user_actions,
         can_create_post,
+        get_post_by_id_for_update,
         get_post_by_id_for_view,
     },
     posts::queries::{
@@ -493,6 +494,7 @@ async fn get_status(
     Ok(HttpResponse::Ok().json(status))
 }
 
+// https://docs.joinmastodon.org/methods/statuses/#source
 #[get("/{status_id}/source")]
 async fn get_status_source(
     auth: BearerAuth,
@@ -501,14 +503,16 @@ async fn get_status_source(
 ) -> Result<HttpResponse, MastodonError> {
     let db_client = &**get_database_client(&db_pool).await?;
     let current_user = get_current_user(db_client, auth.token()).await?;
-    let post = get_post_by_id(db_client, *status_id).await?;
-    if post.author.id != current_user.id {
-        return Err(MastodonError::PermissionError);
-    };
+    let post = get_post_by_id_for_update(
+        db_client,
+        &current_user.profile,
+        *status_id,
+    ).await?;
     let status_source = StatusSource::from_post(post);
     Ok(HttpResponse::Ok().json(status_source))
 }
 
+// https://docs.joinmastodon.org/methods/statuses/#edit
 #[put("/{status_id}")]
 async fn edit_status(
     auth: BearerAuth,
@@ -520,10 +524,11 @@ async fn edit_status(
 ) -> Result<HttpResponse, MastodonError> {
     let db_client = &mut **get_database_client(&db_pool).await?;
     let current_user = get_current_user(db_client, auth.token()).await?;
-    let post = get_post_by_id(db_client, *status_id).await?;
-    if post.author.id != current_user.id {
-        return Err(MastodonError::PermissionError);
-    };
+    let post = get_post_by_id_for_update(
+        db_client,
+        &current_user.profile,
+        *status_id,
+    ).await?;
     let maybe_in_reply_to = if let Some(in_reply_to_id) = post.in_reply_to_id {
         let in_reply_to = get_post_by_id(db_client, in_reply_to_id).await?;
         Some(in_reply_to)
@@ -618,6 +623,7 @@ async fn edit_status(
     Ok(HttpResponse::Ok().json(status))
 }
 
+// https://docs.joinmastodon.org/methods/statuses/#delete
 #[delete("/{status_id}")]
 async fn delete_status(
     auth: BearerAuth,
@@ -628,10 +634,11 @@ async fn delete_status(
 ) -> Result<HttpResponse, MastodonError> {
     let db_client = &mut **get_database_client(&db_pool).await?;
     let current_user = get_current_user(db_client, auth.token()).await?;
-    let post = get_post_by_id(db_client, *status_id).await?;
-    if post.author.id != current_user.id {
-        return Err(MastodonError::PermissionError);
-    };
+    let post = get_post_by_id_for_update(
+        db_client,
+        &current_user.profile,
+        *status_id,
+    ).await?;
     delete_local_post(
         &config,
         db_client,

@@ -2393,10 +2393,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Status'
-        403:
-          description: Post does not belong to user.
         404:
-          description: Post not found.
+          description: Post does not exist or does not belong to user.
     delete:
       summary: Delete post
       security:
@@ -2416,10 +2414,8 @@ paths:
                       text:
                         description: Source of the post.
                         type: string
-        403:
-          description: Post does not belong to user
         404:
-          description: Post not found
+          description: Post does not exist or does not belong to user
   /api/v1/statuses/{status_id}/source:
     get:
       summary: Obtain the source properties for a post so that it can be edited.
@@ -2457,10 +2453,8 @@ paths:
                     description: Subject or summary line, below which post content is collapsed until expanded.
                     type: string
                     example: ""
-        403:
-          description: Post does not belong to user
         404:
-          description: Post does not exist.
+          description: Post does not exist or does not belong to user
   /api/v1/statuses/{status_id}/context:
     get:
       summary: View statuses above and below this status in the thread.

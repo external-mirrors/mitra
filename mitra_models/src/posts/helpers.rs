@@ -266,6 +266,19 @@ pub async fn get_post_by_id_for_view(
     Ok(post)
 }
 
+pub async fn get_post_by_id_for_update(
+    db_client: &impl DatabaseClient,
+    user: &DbActorProfile,
+    post_id: Uuid,
+) -> Result<PostDetailed, DatabaseError> {
+    let post = get_post_by_id(db_client, post_id).await?;
+    if post.author.id != user.id {
+        // Avoid leaking information about post existence
+        return Err(DatabaseError::NotFound("post"));
+    };
+    Ok(post)
+}
+
 #[cfg(test)]
 mod tests {
     use serial_test::serial;
