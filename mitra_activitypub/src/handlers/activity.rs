@@ -188,6 +188,7 @@ pub async fn handle_activity(
                 ap_client,
                 db_pool,
                 activity,
+                None, // no group
                 maybe_sender_id,
                 is_authenticated,
             ).await?

@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Disabled frontend-to-AP redirects for non-public posts.
 - Add details to log message related to deliveries without remote recipients.
 
+### Fixed
+
+- Create group posts only if they are approved via `Announce`.
+
 ## [6.0.1] - 2026-11-20
 
 ### Changed

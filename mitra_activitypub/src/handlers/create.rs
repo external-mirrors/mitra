@@ -6,6 +6,7 @@ use apx_sdk::{
 };
 use serde::Deserialize;
 use serde_json::{Value as JsonValue};
+use uuid::Uuid;
 
 use mitra_adapters::dynamic_config::get_dynamic_config;
 use mitra_config::Config;
@@ -117,6 +118,7 @@ pub async fn handle_create(
     ap_client: &ApClient,
     db_pool: &DatabaseConnectionPool,
     activity: JsonValue,
+    maybe_announced_by_group_id: Option<Uuid>,
     maybe_sender_id: Option<&str>,
     is_authenticated: bool,
 ) -> HandlerResult {
@@ -197,6 +199,7 @@ pub async fn handle_create(
         db_pool,
         object_id,
         Some(object),
+        maybe_announced_by_group_id,
     ).await?;
     // NOTE: import_post always returns a post; activity will be re-distributed
     let db_client = &**get_database_client(db_pool).await?;
