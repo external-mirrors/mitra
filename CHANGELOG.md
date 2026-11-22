@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Changed
 
 - Return `404 Not Found` when trying to edit or delete post authored by another user.
+- Disabled frontend-to-AP redirects for non-public posts.
 
 ## [6.0.1] - 2026-11-20
 

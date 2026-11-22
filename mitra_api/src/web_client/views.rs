@@ -28,9 +28,7 @@ use mitra_models::{
         DatabaseConnectionPool,
         DatabaseError,
     },
-    posts::{
-        queries::get_post_by_id,
-    },
+    posts::helpers::get_post_by_id_for_view,
     profiles::queries::get_profile_by_acct,
 };
 use mitra_utils::html::extract_title;
@@ -185,7 +183,12 @@ async fn post_page_redirect_view(
     post_id: web::Path<Uuid>,
 ) -> Result<HttpResponse, HttpError> {
     let db_client = &**get_database_client(&db_pool).await?;
-    let post = get_post_by_id(db_client, *post_id).await?;
+    // Returns `404` if a post is private to avoid leaking its AP ID
+    let post = get_post_by_id_for_view(
+        db_client,
+        None,
+        *post_id,
+    ).await?;
     let authority = Authority::from(&config.instance());
     let object_id = compatible_post_object_id(&authority, &post);
     let response = HttpResponse::Found()
@@ -204,8 +207,8 @@ async fn post_page_opengraph_view(
         .expect("web_client_dir should be defined");
     let index_html = std::fs::read_to_string(web_client_dir.join(INDEX_FILE))
         .map_err(HttpError::from_internal)?;
-    let page = match get_post_by_id(db_client, *post_id).await {
-        Ok(post) if post.is_public() => {
+    let page = match get_post_by_id_for_view(db_client, None, *post_id).await {
+        Ok(post) => {
             // Rewrite index.html and insert metadata
             let title_short = format!("Post by @{}", post.author.preferred_handle());
             let title = if post.in_reply_to_id.is_none() {
@@ -230,7 +233,7 @@ async fn post_page_opengraph_view(
             )?;
             replace_index_metadata(index_html, metadata_block)
         },
-        Ok(_) | Err(DatabaseError::NotFound(_)) => {
+        Err(DatabaseError::NotFound(_)) => {
             // Don't insert metadata if post doesn't exist or not public
             index_html
         },
