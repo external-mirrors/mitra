@@ -64,7 +64,11 @@ use crate::{
         is_actor_importer_error,
         ApClient,
     },
-    utils::{db_url_to_http_url, parse_http_url_from_db},
+    utils::{
+        db_url_to_http_url,
+        parse_http_url_from_db,
+        parse_id_from_db,
+    },
 };
 
 const JOB_TIMEOUT: u32 = 3600; // 1 hour
@@ -414,23 +418,24 @@ pub async fn process_queued_outgoing_activities(
             serde_json::from_value(job.job_data)
                 .map_err(|_| DatabaseTypeError)?;
         let mut recipients = job_data.recipients;
-        if recipients.is_empty() {
-            log::warn!("delivery has no remote recipients");
-            let db_client = &**get_database_client(db_pool).await?;
-            delete_job_from_queue(db_client, job.id).await?;
-            continue;
-        };
 
         let activity_id = job_data.activity["id"].as_str()
             .ok_or(DatabaseTypeError)?;
         let canonical_activity_id = canonicalize_id(activity_id)
             .map_err(|_| DatabaseTypeError)?;
-        // If portable actor has local account,
-        // activity will be simply added to its inbox
         for recipient in recipients.iter_mut() {
+            let recipient_id = parse_id_from_db(&recipient.id)?;
+            if recipient_id.origin() == instance.uri().origin() {
+                // Recipient is a managed account
+                // TODO: add to inbox collection?
+                recipient.is_delivered = true;
+                continue;
+            };
             let recipient_inbox = parse_http_url_from_db(&recipient.inbox)
                 .expect("actor inbox URL should be valid");
             let is_local = recipient_inbox.origin() == instance.uri().origin();
+            // If a portable actor has a local account,
+            // activity will be simply added to its inbox
             // TODO: FEP-EF61: bulk add
             if is_local && !recipient.is_delivered {
                 let db_client = &**get_database_client(db_pool).await?;
@@ -451,6 +456,19 @@ pub async fn process_queued_outgoing_activities(
                 };
                 recipient.is_delivered = true;
             };
+        };
+
+        if job_data.failure_count == 0
+            && recipients.iter().all(|recipient| recipient.is_delivered)
+        {
+            log::info!(
+                "delivery has no remote recipients ({} local): {}",
+                recipients.len(),
+                canonical_activity_id,
+            );
+            let db_client = &**get_database_client(db_pool).await?;
+            delete_job_from_queue(db_client, job.id).await?;
+            continue;
         };
 
         if !instance.federation.enabled {
