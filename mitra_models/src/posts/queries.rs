@@ -2261,6 +2261,7 @@ mod tests {
         groups::{
             helpers::join_private_group,
             test_utils::create_test_remote_group,
+            types::GroupType,
         },
         posts::{
             test_utils::{
@@ -3051,7 +3052,7 @@ mod tests {
             "group",
             "groups.example",
             "https://groups.example/123",
-            true,
+            GroupType::Private,
         ).await;
         assert!(group.is_private_group());
         let author = create_test_user(db_client, "author").await;

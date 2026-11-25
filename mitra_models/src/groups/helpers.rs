@@ -226,7 +226,10 @@ mod tests {
         database::{
             test_utils::create_test_database,
         },
-        groups::test_utils::create_test_remote_group,
+        groups::{
+            test_utils::create_test_remote_group,
+            types::GroupType,
+        },
         relationships::queries::has_relationship,
     };
     use super::*;
@@ -314,7 +317,7 @@ mod tests {
             "group",
             "group.example",
             "https://group.example/group",
-            true, // private
+            GroupType::Private,
         ).await;
         join_private_group(db_client, user.id, group.id).await.unwrap();
         leave_private_group(db_client, user.id, group.id).await.unwrap();

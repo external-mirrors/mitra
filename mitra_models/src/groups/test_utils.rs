@@ -15,7 +15,7 @@ use crate::{
     },
 };
 
-use super::types::GroupCreateData;
+use super::types::{GroupCreateData, GroupType};
 
 impl GroupCreateData {
     pub fn for_test(username: &str) -> Self {
@@ -35,7 +35,7 @@ pub async fn create_test_remote_group(
     username: &str,
     hostname: &str,
     actor_id: &str,
-    is_private: bool,
+    group_type: GroupType,
 ) -> DbActorProfile {
     let mut group_data = ProfileCreateData::remote_for_test(
         username,
@@ -43,7 +43,10 @@ pub async fn create_test_remote_group(
         actor_id,
     );
     group_data.actor_type = ActorType::Group;
-    group_data.manually_approves_followers = is_private;
+    group_data.manually_approves_followers = match group_type {
+        GroupType::Public => false,
+        GroupType::Private => true,
+    };
     let group = create_profile(db_client, group_data).await.unwrap();
     group.check_consistency().unwrap();
     group

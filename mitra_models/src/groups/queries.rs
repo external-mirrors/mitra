@@ -156,7 +156,7 @@ mod tests {
                 join_private_group,
             },
             test_utils::create_test_remote_group,
-            types::GroupCreateData,
+            types::{GroupCreateData, GroupType},
         },
         posts::{
             queries::create_post,
@@ -208,7 +208,7 @@ mod tests {
             "group",
             "groups.example",
             "https://groups.example/123",
-            false, // public group
+            GroupType::Public,
         ).await;
         let author = create_test_remote_profile(
             db_client,
@@ -247,7 +247,7 @@ mod tests {
             "group",
             "groups.example",
             "https://groups.example/123",
-            true,
+            GroupType::Private,
         ).await;
         assert!(group.is_private_group());
         let author = create_test_remote_profile(
