@@ -9,6 +9,7 @@ use crate::{
         is_conversation_participant,
     },
     database::{DatabaseClient, DatabaseError},
+    groups::helpers::can_participate_in_group,
     polls::queries::find_votes_by_user,
     profiles::types::DbActorProfile,
     reactions::queries::find_reacted_by_user,
@@ -186,13 +187,12 @@ pub async fn can_view_post(
         Visibility::Group => {
             if let Some(viewer) = maybe_viewer {
                 if let Some(ref group) = post.group {
-                    let is_member = has_relationship(
+                    let can_participate = can_participate_in_group(
                         db_client,
                         viewer.id,
                         group.id,
-                        RelationshipType::GroupMember,
                     ).await?;
-                    is_member
+                    can_participate
                 } else {
                     false
                 }
@@ -289,7 +289,11 @@ mod tests {
         },
         database::test_utils::create_test_database,
         groups::{
-            helpers::join_private_group,
+            helpers::{
+                add_group_admin,
+                join_private_group,
+                leave_private_group,
+            },
             test_utils::create_test_remote_group,
             types::GroupType,
         },
@@ -573,21 +577,39 @@ mod tests {
             author.id,
             post_data,
         ).await.unwrap();
-        let viewer = create_test_user(db_client, "author").await;
-        join_private_group(db_client, viewer.id, group.id).await.unwrap();
 
-        let can_view = can_view_post(
-            db_client,
-            Some(&viewer.profile),
-            &post,
-        ).await.unwrap();
-        assert_eq!(can_view, true);
         let can_view = can_view_post(
             db_client,
             None,
             &post,
         ).await.unwrap();
         assert_eq!(can_view, false);
+
+        let viewer = create_test_user(db_client, "author").await;
+        // Guest
+        let can_view = can_view_post(
+            db_client,
+            Some(&viewer.profile),
+            &post,
+        ).await.unwrap();
+        assert_eq!(can_view, false);
+        // Member
+        join_private_group(db_client, viewer.id, group.id).await.unwrap();
+        let can_view = can_view_post(
+            db_client,
+            Some(&viewer.profile),
+            &post,
+        ).await.unwrap();
+        assert_eq!(can_view, true);
+        // Admin
+        leave_private_group(db_client, viewer.id, group.id).await.unwrap();
+        add_group_admin(db_client, viewer.id, group.id).await.unwrap();
+        let can_view = can_view_post(
+            db_client,
+            Some(&viewer.profile),
+            &post,
+        ).await.unwrap();
+        assert_eq!(can_view, true);
     }
 
     #[tokio::test]

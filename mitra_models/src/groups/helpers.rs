@@ -12,6 +12,7 @@ use crate::{
     database::{
         DatabaseClient,
         DatabaseError,
+        DatabaseTypeError,
     },
     profiles::{
         queries::get_profile_by_id,
@@ -28,7 +29,7 @@ use crate::{
     },
 };
 
-use super::types::GroupCreateData;
+use super::types::{GroupCreateData, GroupType};
 
 pub async fn create_group(
     db_client: &mut impl DatabaseClient,
@@ -61,6 +62,36 @@ pub async fn get_group_by_id(
         return Err(DatabaseError::NotFound("group"));
     };
     Ok(profile)
+}
+
+// - View posts
+// - Create posts
+pub async fn can_participate_in_group(
+    db_client: &impl DatabaseClient,
+    user_id: Uuid,
+    group_id: Uuid,
+) -> Result<bool, DatabaseError> {
+    let group = get_group_by_id(db_client, group_id).await?;
+    let group_type = group.group_type().ok_or(DatabaseTypeError)?;
+    let can_create = match group_type {
+        GroupType::Public => true,
+        GroupType::Private => {
+            let is_member = has_relationship(
+                db_client,
+                user_id,
+                group_id,
+                RelationshipType::GroupMember,
+            ).await?;
+            let is_admin = has_relationship(
+                db_client,
+                user_id,
+                group_id,
+                RelationshipType::GroupAdmin,
+            ).await?;
+            is_member || is_admin
+        },
+    };
+    Ok(can_create)
 }
 
 // - Edit group profile
@@ -268,6 +299,55 @@ mod tests {
             RelationshipType::GroupAdmin,
         ).await.unwrap();
         assert_eq!(is_admin, true);
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn test_can_participate_in_group_public() {
+        let db_client = &mut create_test_database().await;
+        let user = create_test_user(db_client, "user").await;
+        let group = create_test_remote_group(
+            db_client,
+            "group",
+            "group.social",
+            "https://group.social/public",
+            GroupType::Public,
+        ).await;
+        let can_create = can_participate_in_group(
+            db_client,
+            user.id,
+            group.id,
+        ).await.unwrap();
+        assert_eq!(can_create, true);
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn test_can_participate_in_group_private() {
+        let db_client = &mut create_test_database().await;
+        let user = create_test_user(db_client, "user").await;
+        let group = create_test_remote_group(
+            db_client,
+            "group",
+            "group.social",
+            "https://group.social/public",
+            GroupType::Private,
+        ).await;
+
+        let can_create = can_participate_in_group(
+            db_client,
+            user.id,
+            group.id,
+        ).await.unwrap();
+        assert_eq!(can_create, false);
+
+        join_private_group(db_client, user.id, group.id).await.unwrap();
+        let can_create = can_participate_in_group(
+            db_client,
+            user.id,
+            group.id,
+        ).await.unwrap();
+        assert_eq!(can_create, true);
     }
 
     #[tokio::test]

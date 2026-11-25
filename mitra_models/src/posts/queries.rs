@@ -707,7 +707,7 @@ pub(crate) fn build_conversation_visibility_filter() -> String {
                     root.visibility = {visibility_group}
                     AND source_id = $current_user_id
                     AND target_id = root.group_id
-                    AND relationship_type = {relationship_member}
+                    AND relationship_type IN ({relationship_member}, {relationship_admin})
             )
         )",
         visibility_followers=i16::from(Visibility::Followers),
@@ -716,6 +716,7 @@ pub(crate) fn build_conversation_visibility_filter() -> String {
         relationship_follow=i16::from(RelationshipType::Follow),
         relationship_subscription=i16::from(RelationshipType::Subscription),
         relationship_member=i16::from(RelationshipType::GroupMember),
+        relationship_admin=i16::from(RelationshipType::GroupAdmin),
     )
 }
 
@@ -753,7 +754,7 @@ pub(crate) fn build_visibility_filter() -> String {
                 WHERE
                     source_id = $current_user_id
                     AND target_id = post.group_id
-                    AND relationship_type = {relationship_member}
+                    AND relationship_type IN ({relationship_member}, {relationship_admin})
             )
             OR post.visibility = {visibility_conversation} AND EXISTS (
                 SELECT 1
@@ -772,6 +773,7 @@ pub(crate) fn build_visibility_filter() -> String {
         relationship_follow=i16::from(RelationshipType::Follow),
         relationship_subscription=i16::from(RelationshipType::Subscription),
         relationship_member=i16::from(RelationshipType::GroupMember),
+        relationship_admin=i16::from(RelationshipType::GroupAdmin),
         conversation_visibility_filter=build_conversation_visibility_filter(),
     )
 }
