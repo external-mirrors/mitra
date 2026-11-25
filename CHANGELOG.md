@@ -17,6 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Create group posts only if they are approved via `Announce`.
 - Allow admins in private groups to view posts created by members.
+- Don't remove group participants without admin privileges when reading FEP-1b12 "moderators" collection.
 
 ## [6.0.1] - 2026-11-20
 

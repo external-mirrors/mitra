@@ -170,6 +170,7 @@ pub async fn update_affiliations(
     db_client: &mut impl DatabaseClient,
     group_id: Uuid,
     mut affiliations: Vec<(Uuid, RelationshipType)>,
+    only_admins: bool,
 ) -> Result<(), DatabaseError> {
     let transaction = db_client.transaction().await?;
     transaction.execute(
@@ -185,6 +186,12 @@ pub async fn update_affiliations(
         if affiliations.contains(&affiliation) {
             affiliations.retain(|item| item != &affiliation);
         } else {
+            if only_admins
+                && related_profile.relationship_type != RelationshipType::GroupAdmin
+            {
+                // Don't delete missing non-admin affiliations
+                continue;
+            };
             deleted_affiliations.push(affiliation);
         };
     };
@@ -354,37 +361,89 @@ mod tests {
     #[serial]
     async fn test_update_affiliations() {
         let db_client = &mut create_test_database().await;
-        let user = create_test_user(db_client, "user").await;
+        let user_1 = create_test_user(db_client, "user_1").await;
+        let user_2 = create_test_user(db_client, "user_2").await;
         let group = create_test_user(db_client, "group").await;
         // Add affiliations
         let affiliations = vec![
-            (user.id, RelationshipType::GroupAdmin),
+            (user_1.id, RelationshipType::GroupAdmin),
+            (user_2.id, RelationshipType::GroupMember),
         ];
         update_affiliations(
             db_client,
             group.id,
             affiliations,
+            false, // all affiliations
         ).await.unwrap();
         let is_admin = has_relationship(
             db_client,
-            user.id,
+            user_1.id,
             group.id,
             RelationshipType::GroupAdmin,
         ).await.unwrap();
         assert_eq!(is_admin, true);
+        let is_member = has_relationship(
+            db_client,
+            user_2.id,
+            group.id,
+            RelationshipType::GroupMember,
+        ).await.unwrap();
+        assert_eq!(is_member, true);
         // Remove affiliations
         update_affiliations(
             db_client,
             group.id,
             vec![],
+            false, // all affiliations
         ).await.unwrap();
         let is_admin = has_relationship(
             db_client,
-            user.id,
+            user_1.id,
             group.id,
             RelationshipType::GroupAdmin,
         ).await.unwrap();
         assert_eq!(is_admin, false);
+        let is_member = has_relationship(
+            db_client,
+            user_2.id,
+            group.id,
+            RelationshipType::GroupAdmin,
+        ).await.unwrap();
+        assert_eq!(is_member, false);
+    }
+
+    #[tokio::test]
+    #[serial]
+    async fn test_update_affiliations_only_admins() {
+        let db_client = &mut create_test_database().await;
+        let user_1 = create_test_user(db_client, "user_1").await;
+        let user_2 = create_test_user(db_client, "user_2").await;
+        let group = create_test_user(db_client, "group").await;
+        // Add affiliations
+        let affiliations = vec![
+            (user_1.id, RelationshipType::GroupAdmin),
+            (user_2.id, RelationshipType::GroupMember),
+        ];
+        update_affiliations(
+            db_client,
+            group.id,
+            affiliations,
+            false, // all affiliations
+        ).await.unwrap();
+        // Update in "only admins" mode
+        update_affiliations(
+            db_client,
+            group.id,
+            vec![],
+            true, // only admins
+        ).await.unwrap();
+        let is_member = has_relationship(
+            db_client,
+            user_2.id,
+            group.id,
+            RelationshipType::GroupMember,
+        ).await.unwrap();
+        assert_eq!(is_member, true);
     }
 
     #[tokio::test]

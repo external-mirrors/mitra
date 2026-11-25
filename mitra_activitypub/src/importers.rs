@@ -62,7 +62,6 @@ use mitra_models::{
         DatabaseTypeError,
     },
     filter_rules::types::FilterAction,
-    groups::helpers::update_affiliations,
     notifications::helpers::create_signup_notifications,
     posts::helpers::get_local_post_by_id,
     posts::queries::{
@@ -1109,24 +1108,18 @@ pub async fn import_affiliations(
     let mut context = FetcherContext::from(actor_data);
     let actor_http_uri = context.prepare_object_id(&actor_data.id)?;
     let actor: Actor = ap_client.fetch_object(&actor_http_uri).await?;
-    let affiliations = if let Some(collection_id) = actor.affiliations {
+    if let Some(collection_id) = actor.affiliations {
         let http_uri = context.prepare_object_id(&collection_id.to_string())?;
         let items = fetch_collection_and_items(&ap_client, &http_uri, limit).await?;
-        handle_affiliations(&ap_client, db_pool, items).await?
+        handle_affiliations(&ap_client, db_pool, group.id, items).await?;
     } else if let Some(collection_id) = actor.attributed_to {
         let http_uri = context.prepare_object_id(&collection_id.to_string())?;
         let items = fetch_collection(&ap_client, &http_uri, limit).await?;
-        handle_fep_1b12_moderators(&ap_client, db_pool, items).await?
+        handle_fep_1b12_moderators(&ap_client, db_pool, group.id, items).await?;
     } else {
         log::info!("group has no affiliated actors: {group_actor_id}");
         return Ok(());
     };
-    let db_client = &mut **get_database_client(db_pool).await?;
-    update_affiliations(
-        db_client,
-        group.id,
-        affiliations,
-    ).await?;
     Ok(())
 }
 
