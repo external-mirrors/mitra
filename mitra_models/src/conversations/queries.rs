@@ -6,11 +6,15 @@ use mitra_utils::id::{generate_deterministic_ulid, generate_ulid};
 use crate::{
     database::{
         catch_unique_violation,
+        query_macro::query,
         DatabaseClient,
         DatabaseError,
     },
     posts::{
-        queries::post_subqueries,
+        queries::{
+            build_conversation_visibility_filter,
+            post_subqueries,
+        },
         types::Visibility,
     },
     relationships::types::RelationshipType,
@@ -73,8 +77,7 @@ pub async fn get_conversation(
     Ok(conversation)
 }
 
-// A similar subquery is used in `build_visibility_filter`
-pub async fn is_conversation_participant(
+pub(crate) async fn is_conversation_participant(
     db_client: &impl DatabaseClient,
     user_id: Uuid,
     conversation_id: Uuid,
@@ -85,42 +88,19 @@ pub async fn is_conversation_participant(
         FROM conversation
         JOIN post AS root ON conversation.root_id = root.id
         WHERE
-            conversation.id = $2
-            AND (
-                root.author_id = $1
-                OR EXISTS (
-                    SELECT 1 FROM relationship
-                    WHERE
-                        relationship.source_id = $1
-                        AND relationship.target_id = root.author_id
-                        AND (
-                            root.visibility = {visibility_followers}
-                            AND relationship_type = {relationship_follow}
-                            OR root.visibility = {visibility_subscribers}
-                            AND relationship_type = {relationship_subscription}
-                        )
-                )
-                OR EXISTS (
-                    SELECT 1
-                    FROM relationship
-                    WHERE
-                        root.visibility = {visibility_group}
-                        AND source_id = $1
-                        AND target_id = conversation.group_id
-                        AND relationship_type = {relationship_member}
-                )
-            )
+            conversation.id = $conversation_id
+            AND {visibility_filter}
         ",
-        visibility_followers=i16::from(Visibility::Followers),
-        visibility_subscribers=i16::from(Visibility::Subscribers),
-        visibility_group=i16::from(Visibility::Group),
-        relationship_follow=i16::from(RelationshipType::Follow),
-        relationship_subscription=i16::from(RelationshipType::Subscription),
-        relationship_member=i16::from(RelationshipType::GroupMember),
+        visibility_filter=build_conversation_visibility_filter(),
     );
-    let maybe_row = db_client.query_opt(
+    let query = query!(
         &statement,
-        &[&user_id, &conversation_id],
+        conversation_id=conversation_id,
+        current_user_id=user_id,
+    )?;
+    let maybe_row = db_client.query_opt(
+        query.sql(),
+        query.parameters(),
     ).await?;
     Ok(maybe_row.is_some())
 }

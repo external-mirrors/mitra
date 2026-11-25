@@ -684,6 +684,41 @@ pub(crate) fn post_subqueries() -> String {
     ].join(",")
 }
 
+pub(crate) fn build_conversation_visibility_filter() -> String {
+    format!("
+        (
+            root.author_id = $current_user_id
+            OR EXISTS (
+                SELECT 1 FROM relationship
+                WHERE
+                    source_id = $current_user_id
+                    AND target_id = root.author_id
+                    AND (
+                        root.visibility = {visibility_followers}
+                        AND relationship_type = {relationship_follow}
+                        OR root.visibility = {visibility_subscribers}
+                        AND relationship_type = {relationship_subscription}
+                    )
+            )
+            OR EXISTS (
+                SELECT 1
+                FROM relationship
+                WHERE
+                    root.visibility = {visibility_group}
+                    AND source_id = $current_user_id
+                    AND target_id = root.group_id
+                    AND relationship_type = {relationship_member}
+            )
+        )",
+        visibility_followers=i16::from(Visibility::Followers),
+        visibility_subscribers=i16::from(Visibility::Subscribers),
+        visibility_group=i16::from(Visibility::Group),
+        relationship_follow=i16::from(RelationshipType::Follow),
+        relationship_subscription=i16::from(RelationshipType::Subscription),
+        relationship_member=i16::from(RelationshipType::GroupMember),
+    )
+}
+
 pub(crate) fn build_visibility_filter() -> String {
     format!(
         "(
@@ -726,30 +761,7 @@ pub(crate) fn build_visibility_filter() -> String {
                 JOIN post AS root ON conversation.root_id = root.id
                 WHERE
                     conversation.id = post.conversation_id
-                    AND (
-                        root.author_id = $current_user_id
-                        OR EXISTS (
-                            SELECT 1 FROM relationship
-                            WHERE
-                                source_id = $current_user_id
-                                AND target_id = root.author_id
-                                AND (
-                                    root.visibility = {visibility_followers}
-                                    AND relationship_type = {relationship_follow}
-                                    OR root.visibility = {visibility_subscribers}
-                                    AND relationship_type = {relationship_subscription}
-                                )
-                        )
-                        OR EXISTS (
-                            SELECT 1
-                            FROM relationship
-                            WHERE
-                                root.visibility = {visibility_group}
-                                AND source_id = $current_user_id
-                                AND target_id = root.group_id
-                                AND relationship_type = {relationship_member}
-                        )
-                    )
+                    AND {conversation_visibility_filter}
             )
         )",
         visibility_public=i16::from(Visibility::Public),
@@ -760,6 +772,7 @@ pub(crate) fn build_visibility_filter() -> String {
         relationship_follow=i16::from(RelationshipType::Follow),
         relationship_subscription=i16::from(RelationshipType::Subscription),
         relationship_member=i16::from(RelationshipType::GroupMember),
+        conversation_visibility_filter=build_conversation_visibility_filter(),
     )
 }
 
