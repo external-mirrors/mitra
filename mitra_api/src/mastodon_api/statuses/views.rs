@@ -53,6 +53,10 @@ use mitra_models::{
         DatabaseConnectionPool,
         DatabaseError,
     },
+    groups::helpers::{
+        can_participate_in_group,
+        get_group_by_id,
+    },
     polls::types::{PollData, PollResult},
     posts::helpers::{
         add_user_actions,
@@ -79,10 +83,7 @@ use mitra_models::{
         RelatedPosts,
         Visibility,
     },
-    profiles::{
-        queries::get_profile_by_id,
-        types::Origin::Local,
-    },
+    profiles::types::Origin::Local,
     reactions::queries::{
         create_reaction,
         delete_reaction,
@@ -183,9 +184,18 @@ async fn create_status(
         if maybe_in_reply_to.is_some() {
             return Err(ValidationError("group_id can't be specified for a reply").into());
         };
-        match get_profile_by_id(db_client, group_id).await {
-            Ok(profile) if profile.is_group() => Some(profile),
-            Ok(_) | Err(DatabaseError::NotFound(_)) => {
+        match get_group_by_id(db_client, group_id).await {
+            Ok(profile) => {
+                if !can_participate_in_group(
+                    db_client,
+                    current_user.id,
+                    profile.id,
+                ).await? {
+                    return Err(ValidationError("can't create posts in this group").into());
+                };
+                Some(profile)
+            },
+            Err(DatabaseError::NotFound(_)) => {
                 return Err(ValidationError("invalid group ID").into());
             },
             Err(other_error) => return Err(other_error.into()),

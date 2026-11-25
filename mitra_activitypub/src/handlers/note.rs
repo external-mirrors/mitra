@@ -37,6 +37,7 @@ use mitra_models::{
         DatabaseError,
     },
     filter_rules::types::FilterAction,
+    groups::helpers::can_participate_in_group,
     media::types::MediaInfo,
     polls::types::{PollData, PollResult},
     posts::{
@@ -1096,6 +1097,13 @@ pub async fn create_remote_post(
                             // TODO: mark as pending authorization
                             return Err(ValidationError("post is not approved by group").into());
                         };
+                    };
+                    if !can_participate_in_group(
+                        db_client_await!(db_pool),
+                        author.id,
+                        profile.id,
+                    ).await? {
+                        return Err(ValidationError("actor does not have a permission to create a post").into());
                     };
                     log::info!("post addressed to group {profile}");
                     Some(profile)

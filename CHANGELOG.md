@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Return `404 Not Found` when trying to edit or delete post authored by another user.
 - Disabled frontend-to-AP redirects for non-public posts.
 - Add details to log message related to deliveries without remote recipients.
+- Don't create post in a remote private group if the author is not a member.
 
 ### Fixed
 
