@@ -34,7 +34,7 @@ pub async fn get_database_client(
 #[macro_export]
 macro_rules! db_client_await {
     ($pool: expr) => {
-        &**get_database_client($pool).await?
+        &** $crate::database::get_database_client($pool).await?
     };
 }
 

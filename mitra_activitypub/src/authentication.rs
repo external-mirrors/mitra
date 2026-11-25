@@ -55,7 +55,6 @@ use thiserror::Error;
 use mitra_models::{
     database::{
         db_client_await,
-        get_database_client,
         DatabaseConnectionPool,
         DatabaseError,
     },
