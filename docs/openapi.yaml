@@ -1348,6 +1348,27 @@ paths:
                   $ref: '#/components/schemas/Affiliation'
         404:
           description: Group not found
+  /api/v1/groups/{group_id}/members/{member_id}:
+    delete:
+      summary: Remove member from the group.
+      security:
+        - tokenAuth: []
+      parameters:
+        - $ref: '#/components/parameters/group_id'
+        - name: member_id
+          in: path
+          description: ID of the group member.
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Successful operation
+        '403':
+          description: User doesn't have a permission to manage this group.
+        '404':
+          description: Group doesn't exist or user is not a member.
   /api/v1/groups/{group_id}/membership_requests:
     get:
       summary: List membership requests.

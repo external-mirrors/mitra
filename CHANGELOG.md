@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Added support for creating private groups.
 - Added API endpoints for managing membership requests in private groups.
+- Added API endpoint for removing members from private groups.
 
 ### Changed
 

@@ -46,6 +46,7 @@ use mitra_models::{
             create_group,
             get_affiliated_profiles,
             get_group_by_id,
+            leave_private_group,
         },
         queries::get_related_groups,
         types::GroupCreateData,
@@ -59,7 +60,7 @@ use mitra_models::{
         types::ProfileUpdateData,
     },
     relationships::{
-        helpers::create_follow_request,
+        helpers::{create_follow_request, remove_follower},
         queries::{
             follow_request_rejected,
             get_follow_request_by_participants,
@@ -343,6 +344,30 @@ async fn group_members_view(
     Ok(HttpResponse::Ok().json(affiliations))
 }
 
+#[delete("/{group_id}/members/{member_id}")]
+async fn remove_group_member_view(
+    auth: BearerAuth,
+    db_pool: web::Data<DatabaseConnectionPool>,
+    group_id_and_member_id: web::Path<(Uuid, Uuid)>,
+) -> Result<HttpResponse, MastodonError> {
+    let (group_id, member_id) = group_id_and_member_id.into_inner();
+    let db_client = &mut **get_database_client(&db_pool).await?;
+    let current_user = get_current_user(db_client, auth.token()).await?;
+    let group = get_group_account_by_id(db_client, group_id).await?;
+    if !can_manage_group(
+        db_client,
+        current_user.id,
+        group.id,
+    ).await? {
+        return Err(MastodonError::PermissionError);
+    };
+    // TODO: send activity to all members
+    remove_follower(db_client, member_id, group.id).await?;
+    leave_private_group(db_client, member_id, group.id).await?;
+    let empty = serde_json::json!({});
+    Ok(HttpResponse::NoContent().json(empty))
+}
+
 #[get("/{group_id}/followers")]
 async fn group_followers_view(
     auth: BearerAuth,
@@ -536,6 +561,7 @@ pub fn group_api_scope() -> Scope {
         .service(update_group_view)
         .service(delete_group_view)
         .service(group_members_view)
+        .service(remove_group_member_view)
         .service(group_followers_view)
         .service(group_membership_requests_view)
         .service(group_membership_request_accept_view)
