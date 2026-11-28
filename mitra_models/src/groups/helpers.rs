@@ -430,7 +430,7 @@ mod tests {
             db_client,
             user_2.id,
             group.id,
-            RelationshipType::GroupAdmin,
+            RelationshipType::GroupMember,
         ).await.unwrap();
         assert_eq!(is_member, false);
     }
