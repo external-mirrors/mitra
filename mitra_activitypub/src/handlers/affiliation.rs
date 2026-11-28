@@ -12,6 +12,10 @@ use mitra_models::{
 };
 
 use crate::{
+    builders::affiliation::{
+        AFFILIATION_ADMIN,
+        AFFILIATION_MEMBER,
+    },
     errors::HandlerError,
     importers::{
         ActorIdResolver,
@@ -42,7 +46,8 @@ pub async fn handle_affiliations(
             &affiliation.subject.to_string(),
         ).await?;
         let relationship_type = match affiliation.relationship.as_str() {
-            "admin" => RelationshipType::GroupAdmin,
+            AFFILIATION_ADMIN => RelationshipType::GroupAdmin,
+            AFFILIATION_MEMBER => RelationshipType::GroupMember,
             _ => {
                 // Ignore unknown affiliation types
                 log::warn!(
