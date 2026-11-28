@@ -10,6 +10,7 @@ use serde_json::{Value as JsonValue};
 use mitra_config::Instance;
 use mitra_models::{
     accounts::types::ManagedAccount,
+    groups::types::GroupType,
     profiles::types::{
         ActorType,
         DbActor,
@@ -21,7 +22,13 @@ use mitra_services::media::MediaServer;
 
 use crate::{
     authority::{Authority, AuthorityRoot},
-    builders::emoji::{build_emoji, Emoji},
+    builders::{
+        affiliation::{
+            AFFILIATION_NONE,
+            AFFILIATION_MEMBER,
+        },
+        emoji::{build_emoji, Emoji},
+    },
     contexts::{
         Context,
         AP_CONTEXT,
@@ -154,10 +161,15 @@ pub struct Actor {
     subscribers: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     featured: Option<String>,
+
     #[serde(skip_serializing_if = "Option::is_none")]
     affiliations: Option<NonCanonicalUri>,
     #[serde(skip_serializing_if = "Option::is_none")]
     attributed_to: Option<NonCanonicalUri>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    can_view: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    can_create: Option<&'static str>,
 
     #[serde(skip_serializing_if = "Vec::is_empty")]
     assertion_method: Vec<Multikey>,
@@ -362,6 +374,18 @@ pub fn build_local_actor(
             .map(|uri| id_builder.build_string_unchecked(uri)),
         affiliations: maybe_affiliations,
         attributed_to: maybe_administrators,
+        can_view: account.profile()
+            .group_type()
+            .map(|group_type| match group_type {
+                GroupType::Public => AFFILIATION_NONE,
+                GroupType::Private => AFFILIATION_MEMBER,
+            }),
+        can_create: account.profile()
+            .group_type()
+            .map(|group_type| match group_type {
+                GroupType::Public => AFFILIATION_NONE,
+                GroupType::Private => AFFILIATION_MEMBER,
+            }),
         assertion_method: verification_methods,
         public_key: public_key_pem,
         implements: vec![],
@@ -409,6 +433,8 @@ pub fn build_instance_actor(
         featured: None,
         affiliations: None,
         attributed_to: None,
+        can_view: None,
+        can_create: None,
         assertion_method: verification_methods,
         public_key: public_key_pem,
         implements: Application::new().implements,
