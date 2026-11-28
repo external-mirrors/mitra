@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Disabled frontend-to-AP redirects for non-public posts.
 - Add details to log message related to deliveries without remote recipients.
 - Don't create post in a remote private group if the author is not a member.
+- Increased the maximum number of items in `affiliations` collection to 100.
 
 ### Fixed
 

@@ -684,11 +684,13 @@ pub async fn fetcher_queue_executor(
                 ).await
             },
             FetcherJobData::Affiliations { actor_id } => {
+                // TODO: always fetch the entire collection
+                const LIMIT: usize = 100;
                 import_affiliations(
                     config,
                     db_pool,
                     &actor_id,
-                    COLLECTION_LIMIT,
+                    LIMIT,
                 ).await
             },
         };
