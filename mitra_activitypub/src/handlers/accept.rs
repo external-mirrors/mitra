@@ -15,10 +15,7 @@ use mitra_models::{
     },
     invoices::helpers::remote_invoice_opened,
     invoices::queries::get_invoice_by_id,
-    profiles::queries::{
-        get_profile_by_id,
-        get_remote_profile_by_actor_id,
-    },
+    profiles::queries::get_remote_profile_by_actor_id,
     relationships::{
         queries::{
             get_follow_request_by_id,
@@ -35,7 +32,6 @@ use mitra_validators::{
 use crate::{
     adapters::follow_requests::accept_and_add_follower,
     authority::Authority,
-    c2s::followers::add_follower,
     identifiers::{canonicalize_id, parse_local_activity_id},
     importers::ApClient,
     vocabulary::{FOLLOW, OFFER},
@@ -110,10 +106,6 @@ pub async fn handle_accept(
         db_client,
         follow_request.id,
     ).await?;
-    if actor_profile.has_portable_account() {
-        let source = get_profile_by_id(db_client, follow_request.source_id).await?;
-        add_follower(db_client, &source, &actor_profile).await?;
-    };
     Ok(Some(Descriptor::object(FOLLOW)))
 }
 

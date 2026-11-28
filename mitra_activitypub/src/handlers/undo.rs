@@ -31,7 +31,6 @@ use mitra_validators::errors::ValidationError;
 use crate::{
     adapters::follow_requests::unfollow_and_leave,
     builders::add_context_activity::sync_conversation,
-    c2s::followers::remove_follower,
     identifiers::canonicalize_id,
     importers::{ActorIdResolver, ApClient},
     vocabulary::{ANNOUNCE, FOLLOW, LIKE},
@@ -70,12 +69,7 @@ async fn handle_undo_follow(
         &source_profile,
         &target_profile,
     ).await {
-        Ok(_) => {
-            if target_profile.has_portable_account() {
-                // Not to be confused with relationships::helpers::remove_follower
-                remove_follower(db_client, &source_profile, &target_profile).await?;
-            };
-        },
+        Ok(_) => (),
         // Ignore Undo if relationship doesn't exist
         Err(DatabaseError::NotFound(_)) => return Ok(None),
         Err(other_error) => return Err(other_error.into()),
@@ -126,9 +120,6 @@ pub async fn handle_undo(
                 &actor_profile,
                 &target,
             ).await?;
-            if target.has_portable_account() {
-                remove_follower(db_client, &actor_profile, &target).await?;
-            };
             return Ok(Some(Descriptor::object(FOLLOW)));
         },
         Err(DatabaseError::NotFound(_)) => (), // try other object types

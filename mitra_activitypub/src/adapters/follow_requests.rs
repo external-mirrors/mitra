@@ -64,7 +64,11 @@ pub async fn accept_and_add_follower(
             &canonical_followers_id,
             &canonical_follower_id,
         ).await {
-            Ok(_) => (),
+            Ok(_) => {
+                if target.has_portable_account() {
+                    log::info!("added actor to followers collection");
+                };
+            },
             Err(DatabaseError::NotFound(_)) =>
                 log::warn!(
                     "can't update followers collection: actor not found ({})",
