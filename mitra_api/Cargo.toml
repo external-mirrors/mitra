@@ -12,7 +12,7 @@ publish.workspace = true
 [dependencies]
 # Used to handle incoming HTTP requests
 # Disabled features: compression, cookies and http2
-actix-web = { version = "~4.12.0", default-features = false, features = ["compat", "macros", "unicode"] }
+actix-web = { version = "~4.18.2", default-features = false, features = ["compat", "macros", "unicode"] }
   actix-cors = "0.7.1"
   actix-files = "0.7.0"
   actix-governor = { git = "https://github.com/AaronErhardt/actix-governor", rev = "b14d4daf2c521202c72504306fd2e23dfd388357" }
