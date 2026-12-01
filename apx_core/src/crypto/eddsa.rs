@@ -17,6 +17,10 @@ use ed25519_dalek::{
     Verifier,
     VerifyingKey,
 };
+use rand_10::{
+    rand_core::UnwrapErr,
+    rngs::SysRng,
+};
 
 use crate::{
     multibase::Multibase,
@@ -28,15 +32,15 @@ pub type Ed25519PublicKey = VerifyingKey;
 pub type EddsaError = SignatureError;
 
 pub fn generate_ed25519_key() -> SecretKey {
-    let mut rng = rand::rngs::OsRng;
+    let mut rng = UnwrapErr(SysRng);
     let keypair = SigningKey::generate(&mut rng);
     keypair.to_bytes()
 }
 
 #[cfg(any(test, feature = "test-utils"))]
 pub fn generate_weak_ed25519_key() -> SecretKey {
-    use rand::SeedableRng;
-    let mut rng = rand::rngs::StdRng::seed_from_u64(0);
+    use rand_10::{rngs::StdRng, SeedableRng};
+    let mut rng = StdRng::seed_from_u64(0);
     let keypair = SigningKey::generate(&mut rng);
     keypair.to_bytes()
 }
