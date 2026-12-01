@@ -18,4 +18,4 @@ Used by:
 - [Activity Connect](https://codeberg.org/silverpill/activity-connect)
 - [fep-ae97-client](https://codeberg.org/silverpill/fep-ae97-client)
 
-License: AGPL-3.0
+License: MIT
