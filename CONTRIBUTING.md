@@ -22,7 +22,12 @@ Avoid advanced language features unless there's a good reason to use them. The c
 
 ### MSRV
 
-The MSRV must not be greater than the version of [rustc package](https://tracker.debian.org/pkg/rustc) in Debian testing.
+This project has two distinct minimum versions:
+
+- Hard MSRV: the version specified in `Cargo.toml`. The project won't compile on older versions of the Rust compiler.
+- Soft MSRV: the recommended version for instance operators. It is higher than or equal to the Hard MSRV and is only increased during major releases.
+
+The Hard MSRV must not be greater than the version of [rustc package](https://tracker.debian.org/pkg/rustc) in Debian testing.
 
 ### Dependencies
 
