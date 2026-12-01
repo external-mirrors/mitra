@@ -15,8 +15,7 @@ publish.workspace = true
 actix-web = { version = "~4.12.0", default-features = false, features = ["compat", "macros", "unicode"] }
   actix-cors = "0.7.1"
   actix-files = "0.7.0"
-  # actix-governor 0.8 + fixes
-  actix-governor = { git = "https://github.com/silverpill/actix-governor", rev = "68183543e26464dda0cc6994864e2bec2131b584" }
+  actix-governor = { git = "https://github.com/AaronErhardt/actix-governor", rev = "b14d4daf2c521202c72504306fd2e23dfd388357" }
   actix-multipart = { version = "0.7.2", default-features = false, features = ["derive"] }
   actix-web-httpauth = "0.8.2"
   # Not used directly; includes fixes for security issues
@@ -28,7 +27,7 @@ emojis = "0.8.2"
 # Used to work with hexadecimal strings
 hex = { version = "0.4.3" }
 # Provides order-preserving map
-indexmap = "2.7.0"
+indexmap = "2.13.0"
 # Used for logging
 log = "0.4.20"
 # Used to render templates
