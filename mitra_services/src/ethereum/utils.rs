@@ -1,8 +1,18 @@
-use ethereum_types::H160;
 use regex::Regex;
 use thiserror::Error;
 
-pub type Address = H160;
+mod primitive_types {
+    #![expect(unexpected_cfgs)]
+    use fixed_hash::construct_fixed_hash;
+
+    construct_fixed_hash! {
+        /// Fixed-size uninterpreted hash type with 20 bytes (160 bits) size.
+        pub struct H160(20);
+    }
+}
+
+// It's identical to `ethereum_types::H160`
+pub type Address = primitive_types::H160;
 
 #[derive(Debug, Error)]
 #[error("{0}")]
