@@ -34,7 +34,8 @@ reqwest = { version = "0.13.3", default-features = false, features = ["json", "q
 serde = { version = "1.0.210", features = ["derive"] }
 serde_json = "1.0.132"
 # Used to verify EIP-4361 signatures
-siwe = "0.6.0"
+# branch: futex-k256
+siwe = { git = "https://github.com/silverpill/siwe-rs", rev = "3d2b8a8806070a6d94fd0d374c662de437177c00" }
 # Used for creating error types
 thiserror = "2.0.18"
 
