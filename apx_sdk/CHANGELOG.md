@@ -11,6 +11,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Added support for multikeys encoded using `base-64-url-no-pad` alphabet.
 - Added `verify_json_signature` function.
 - Added `mldsa-44-pub` and `mldsa-44-priv` multicodecs.
+- Added `crypto::ml_dsa` module containing functions for working with ML-DSA keys and signatures.
+- Added support for verification of ML-DSA-44 HTTP signatures.
+- Added support for verification of ML-DSA-44 integrity proofs.
 
 ### Changed
 

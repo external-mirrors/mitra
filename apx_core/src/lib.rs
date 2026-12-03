@@ -2,7 +2,7 @@
 //!
 //! - URIs
 //! - DIDs
-//! - Keys and signatures (Ed25519 and RSA)
+//! - Keys and signatures (Ed25519, RSA and ML-DSA)
 //! - HTTP signatures (Draft-Cavage and RFC-9421)
 //! - Data integrity proofs (FEP-8b32)
 //!

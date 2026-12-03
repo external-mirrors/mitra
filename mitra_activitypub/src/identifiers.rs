@@ -107,6 +107,7 @@ pub fn local_actor_key_id(
     let fragment = match key_type {
         PublicKeyType::RsaPkcs1 => "#main-key",
         PublicKeyType::Ed25519 => "#ed25519-key",
+        PublicKeyType::MlDsa44 => "#mldsa44-key",
     };
     format!("{}{}", actor_id, fragment)
 }

@@ -8,6 +8,7 @@ use apx_core::{
             ed25519_public_key_from_secret_key,
             Ed25519SecretKey,
         },
+        ml_dsa::mldsa44_public_key_to_bytes,
         rsa::{
             rsa_public_key_to_pkcs1_der,
             RsaPublicKey,
@@ -32,6 +33,7 @@ fn into_validation_error(key_error: KeySerializationError) -> ValidationError {
     match key_error {
         KeySerializationError::Rsa(_) => ValidationError("invalid RSA key"),
         KeySerializationError::Ed25519(_) => ValidationError("invalid Ed25519 key"),
+        KeySerializationError::MlDsa(_) => ValidationError("invalid ML-DSA key"),
         KeySerializationError::Multikey(message) => ValidationError(message),
         KeySerializationError::Pem(message) => ValidationError(message),
     }
@@ -47,6 +49,10 @@ fn to_db_key(key_id: &str, public_key: PublicKey) -> Result<DbActorKey, Validati
         },
         PublicKey::Ed25519(public_key) => {
             (PublicKeyType::Ed25519, public_key.to_bytes().to_vec())
+        },
+        PublicKey::MlDsa44(public_key) => {
+            let public_key_bytes = mldsa44_public_key_to_bytes(&public_key);
+            (PublicKeyType::MlDsa44, public_key_bytes.to_vec())
         },
     };
     let db_key = DbActorKey {

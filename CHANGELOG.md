@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Added support for verification of ML-DSA-44 HTTP signatures and integrity proofs.
+
 ### Fixed
 
 - Announce private group activities to group followers.

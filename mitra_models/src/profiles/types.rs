@@ -123,6 +123,7 @@ int_enum_to_sql!(MentionPolicy);
 pub enum PublicKeyType {
     RsaPkcs1,
     Ed25519,
+    MlDsa44,
 }
 
 impl From<&PublicKeyType> for i16 {
@@ -130,6 +131,7 @@ impl From<&PublicKeyType> for i16 {
         match key_type {
             PublicKeyType::RsaPkcs1 => 1,
             PublicKeyType::Ed25519 => 2,
+            PublicKeyType::MlDsa44 => 3,
         }
     }
 }
@@ -141,6 +143,7 @@ impl TryFrom<i16> for PublicKeyType {
         let key_type = match value {
             1 => Self::RsaPkcs1,
             2 => Self::Ed25519,
+            3 => Self::MlDsa44,
             _ => return Err(DatabaseTypeError),
         };
         Ok(key_type)

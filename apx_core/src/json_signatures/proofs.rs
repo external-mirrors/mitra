@@ -29,6 +29,8 @@ pub(super) const CRYPTOSUITE_JCS_EDDSA_LEGACY: &str = "jcs-eddsa-2022";
 // (normal variant)
 pub(super) const CRYPTOSUITE_JCS_EDDSA: &str = "eddsa-jcs-2022";
 
+const CRYPTOSUITE_JCS_ML_DSA_44: &str = "mldsa44-jcs-2024";
+
 /// Integrity proof type
 #[derive(Debug, PartialEq)]
 pub enum ProofType {
@@ -43,6 +45,9 @@ pub enum ProofType {
     /// `eddsa-jcs-2022` cryptosuite  
     /// <https://www.w3.org/TR/vc-di-eddsa/#eddsa-jcs-2022>
     EddsaJcsSignature,
+    /// `mldsa44-jcs-2024` cryptosuite  
+    /// <https://www.w3.org/TR/vc-di-quantum-resistant-1.0/#MLDSA_Cypthersuites>
+    MlDsa44JcsSignature,
 }
 
 /// Error that may occur when cryptosuite name is parsed
@@ -73,6 +78,7 @@ impl ProofType {
             #[expect(deprecated)]
             CRYPTOSUITE_JCS_EDDSA_LEGACY => Self::JcsEddsaSignature,
             CRYPTOSUITE_JCS_EDDSA => Self::EddsaJcsSignature,
+            CRYPTOSUITE_JCS_ML_DSA_44 => Self::MlDsa44JcsSignature,
             _ => return Err(UnsupportedProofType),
         };
         Ok(proof_type)

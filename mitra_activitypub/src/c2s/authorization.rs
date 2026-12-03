@@ -134,6 +134,10 @@ pub fn verify_public_keys(
                     .map(|account| RsaPublicKey::from(&account.rsa_secret_key))
                     .is_some_and(|key| key == rsa_public_key)
             },
+            PublicKey::MlDsa44(_) => {
+                // Not supported yet
+                false
+            },
         };
         if !is_known {
             return Err(ValidationError("unexpected public key"));

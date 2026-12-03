@@ -5,6 +5,10 @@ use apx_core::{
             ed25519_public_key_from_bytes,
             Ed25519SerializationError,
         },
+        ml_dsa::{
+            mldsa44_public_key_from_bytes,
+            MlDsaSerializationError,
+        },
         rsa::{
             deserialize_rsa_public_key,
             rsa_public_key_from_pkcs1_der,
@@ -121,6 +125,9 @@ pub enum AuthenticationError {
     #[error("invalid Ed25519 public key")]
     InvalidEd25519PublicKey(#[from] Ed25519SerializationError),
 
+    #[error("invalid ML-DSA public key")]
+    InvalidMlDsaPublicKey(#[from] MlDsaSerializationError),
+
     #[error("actor and object signer do not match")]
     UnexpectedObjectSigner,
 
@@ -216,6 +223,11 @@ fn get_signer_key(
                 let public_key =
                     ed25519_public_key_from_bytes(&actor_key.key_data)?;
                 PublicKey::Ed25519(public_key)
+            },
+            PublicKeyType::MlDsa44 => {
+                let public_key =
+                    mldsa44_public_key_from_bytes(&actor_key.key_data)?;
+                PublicKey::MlDsa44(public_key)
             },
         }
     } else {

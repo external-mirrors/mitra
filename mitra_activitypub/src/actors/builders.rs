@@ -128,9 +128,17 @@ impl Application {
             name: "RFC-9421 signatures using the Ed25519 algorithm",
             href: "https://datatracker.ietf.org/doc/html/rfc9421#name-eddsa-using-curve-edwards25",
         };
+        let rfc9421_mldsa44 = ApplicationFeature {
+            name: "RFC-9421 signatures using the ml-dsa-44 algorithm",
+            href: "https://c2sp.org/httpsig-pq@v1.0.0#ml-dsa-44",
+        };
         Self {
             object_type: APPLICATION,
-            implements: vec![rfc9421, rfc9421_ed25519],
+            implements: vec![
+                rfc9421,
+                rfc9421_ed25519,
+                rfc9421_mldsa44,
+            ],
         }
     }
 }
@@ -550,6 +558,10 @@ mod tests {
                         "name": "RFC-9421 signatures using the Ed25519 algorithm",
                         "href": "https://datatracker.ietf.org/doc/html/rfc9421#name-eddsa-using-curve-edwards25",
                     },
+                    {
+                        "name": "RFC-9421 signatures using the ml-dsa-44 algorithm",
+                        "href": "https://c2sp.org/httpsig-pq@v1.0.0#ml-dsa-44",
+                    },
                 ],
             },
             "summary": "testbio",
@@ -676,6 +688,10 @@ mod tests {
                         "name": "RFC-9421 signatures using the Ed25519 algorithm",
                         "href": "https://datatracker.ietf.org/doc/html/rfc9421#name-eddsa-using-curve-edwards25",
                     },
+                    {
+                        "name": "RFC-9421 signatures using the ml-dsa-44 algorithm",
+                        "href": "https://c2sp.org/httpsig-pq@v1.0.0#ml-dsa-44",
+                    },
                 ],
             },
             "summary": "testbio",
@@ -754,6 +770,10 @@ mod tests {
                 {
                     "name": "RFC-9421 signatures using the Ed25519 algorithm",
                     "href": "https://datatracker.ietf.org/doc/html/rfc9421#name-eddsa-using-curve-edwards25",
+                },
+                {
+                    "name": "RFC-9421 signatures using the ml-dsa-44 algorithm",
+                    "href": "https://c2sp.org/httpsig-pq@v1.0.0#ml-dsa-44",
                 },
             ],
             "manuallyApprovesFollowers": false,
