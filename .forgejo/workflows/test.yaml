@@ -19,5 +19,7 @@ jobs:
       # nodejs required by the `checkout` action
       - run: apk add --no-cache nodejs
       - uses: https://data.forgejo.org/actions/checkout@v7
+      - run: rustup default stable
+      - run: rustup component add clippy
       - run: cargo check --tests -j 4
       - run: cargo clippy -j 4
