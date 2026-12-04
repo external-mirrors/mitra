@@ -1,4 +1,5 @@
 use serde_json::{Value as JsonValue};
+use uuid::Uuid;
 
 use mitra_config::Instance;
 use mitra_models::{
@@ -9,6 +10,7 @@ use mitra_models::{
         },
     },
     conversations::types::Conversation,
+    groups::types::GroupType,
     database::{DatabaseClient, DatabaseError},
     posts::{
         queries::get_post_by_id,
@@ -24,6 +26,40 @@ use crate::{
     vocabulary::DELETE,
 };
 
+/// Distributes activity to group followers if the group is local
+async fn sync_fep_1b12_group(
+    db_client: &impl DatabaseClient,
+    instance: &Instance,
+    group_id: Uuid,
+    activity: JsonValue,
+    activity_visibility: Visibility,
+) -> Result<(), DatabaseError> {
+    let group = match get_group_account_by_id(db_client, group_id).await {
+        Ok(group) => group,
+        Err(DatabaseError::NotFound(_)) => return Ok(()), // remote group?
+        Err(other_error) => return Err(other_error),
+    };
+    let group_type = group.profile.group_type()
+        .ok_or(DatabaseError::type_error())?;
+    // DMs are not synced
+    let allowed = match group_type {
+        GroupType::Public => vec![Visibility::Public],
+        GroupType::Private => vec![Visibility::Group, Visibility::Conversation],
+    };
+    if allowed.contains(&activity_visibility) {
+        let job_data = prepare_group_announce(
+            db_client,
+            instance,
+            &group,
+            activity,
+        ).await?;
+        job_data.enqueue(db_client).await?;
+    } else {
+        log::info!("not syncing {activity_visibility:?} activity");
+    };
+    Ok(())
+}
+
 /// Distributes activity to conversation participants if the owner is local
 pub async fn sync_conversation(
     db_client: &impl DatabaseClient,
@@ -33,23 +69,13 @@ pub async fn sync_conversation(
     activity_visibility: Visibility,
 ) -> Result<(), DatabaseError> {
     if let Some(group_id) = conversation.group_id {
-        // FEP-1b12
-        match get_group_account_by_id(db_client, group_id).await {
-            Ok(group) => {
-                // Not syncing non-public activities
-                if activity_visibility == Visibility::Public {
-                    let job_data = prepare_group_announce(
-                        db_client,
-                        instance,
-                        &group,
-                        activity,
-                    ).await?;
-                    job_data.enqueue(db_client).await?;
-                };
-            },
-            Err(DatabaseError::NotFound(_)) => (), // remote group?
-            Err(other_error) => return Err(other_error),
-        };
+        sync_fep_1b12_group(
+            db_client,
+            instance,
+            group_id,
+            activity,
+            activity_visibility,
+        ).await?;
         return Ok(());
     };
     let root = match get_post_by_id(db_client, conversation.root_id).await {
