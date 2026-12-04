@@ -16,11 +16,11 @@ jobs:
     container:
       image: docker.io/rust:trixie
     steps:
-      # nodejs required by the `checkout` action
+      # nodejs is required by the `checkout` action
+      - run: apt update
       - run: apt install --yes nodejs
       - uses: https://data.forgejo.org/actions/checkout@v7
-      - run: |
-          rustup default stable
-          rustup component add clippy
+      - run: rustup default stable
+      - run: rustup component add clippy
       - run: cargo check --tests -j 4
       - run: cargo clippy -j 4
