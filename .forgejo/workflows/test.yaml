@@ -14,8 +14,10 @@ jobs:
   test:
     runs-on: codeberg-tiny
     container:
-      image: docker.io/rust
+      image: docker.io/rust:alpine
     steps:
+      # nodejs required by the `checkout` action
+      - run: apk add --no-cache nodejs
       - uses: https://data.forgejo.org/actions/checkout@v7
       - run: cargo check --tests -j 4
       - run: cargo clippy -j 4
