@@ -12,7 +12,7 @@ on:
 
 jobs:
   test:
-    runs-on: codeberg-tiny
+    runs-on: codeberg-medium
     container:
       image: docker.io/rust:alpine
     steps:
