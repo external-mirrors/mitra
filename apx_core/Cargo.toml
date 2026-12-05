@@ -2,7 +2,7 @@
 name = "apx_core"
 description = "APx core primitives"
 version = "0.28.1-dev"
-license.workspace = true
+license = "MIT"
 repository = "https://codeberg.org/silverpill/mitra/src/branch/main/apx_core"
 
 edition.workspace = true

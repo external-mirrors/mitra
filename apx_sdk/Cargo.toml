@@ -2,7 +2,7 @@
 name = "apx_sdk"
 description = "Minimalistic ActivityPub toolkit"
 version = "0.28.1-dev"
-license.workspace = true
+license = "MIT"
 repository = "https://codeberg.org/silverpill/mitra/src/branch/main/apx_sdk"
 
 edition.workspace = true
