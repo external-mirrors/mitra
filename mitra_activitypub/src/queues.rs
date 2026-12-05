@@ -439,10 +439,15 @@ pub async fn process_queued_outgoing_activities(
             // TODO: FEP-EF61: bulk add
             if is_local && !recipient.is_delivered {
                 let db_client = &**get_database_client(db_pool).await?;
-                let profile = get_remote_profile_by_actor_id(
+                let profile = match get_remote_profile_by_actor_id(
                     db_client,
                     &recipient.id,
-                ).await?;
+                ).await {
+                    Ok(profile) => profile,
+                    // Recipient was deleted
+                    Err(DatabaseError::NotFound(_)) => continue,
+                    Err(other_error) => return Err(other_error),
+                };
                 if profile.has_portable_account() {
                     add_object_to_collection(
                         db_client,
