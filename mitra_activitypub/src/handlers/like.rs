@@ -37,8 +37,8 @@ use mitra_validators::{
 
 use crate::{
     actors::builders::local_actor_data,
+    adapters::sync::sync_conversation,
     authority::Authority,
-    builders::add_context_activity::sync_conversation,
     filter::get_moderation_domain,
     forwarder::get_activity_recipients,
     importers::{

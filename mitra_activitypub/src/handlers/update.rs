@@ -31,7 +31,7 @@ use mitra_validators::errors::ValidationError;
 
 use crate::{
     actors::handlers::{update_remote_profile, Actor},
-    builders::add_context_activity::sync_conversation,
+    adapters::sync::sync_conversation,
     identifiers::canonicalize_id,
     importers::ApClient,
     ownership::verify_object_owner,

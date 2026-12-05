@@ -19,12 +19,12 @@ use uuid::Uuid;
 use mitra_activitypub::{
     adapters::{
         posts::{delete_local_post, delete_group_post},
+        sync::sync_conversation,
         users::get_actor_data,
     },
     authority::Authority,
     builders::{
         announce::prepare_announce,
-        add_context_activity::sync_conversation,
         add_note::prepare_add_note,
         create_note::prepare_create_note,
         like::prepare_like,

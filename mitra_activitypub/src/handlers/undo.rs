@@ -29,8 +29,10 @@ use mitra_models::{
 use mitra_validators::errors::ValidationError;
 
 use crate::{
-    adapters::follow_requests::unfollow_and_leave,
-    builders::add_context_activity::sync_conversation,
+    adapters::{
+        follow_requests::unfollow_and_leave,
+        sync::sync_conversation,
+    },
     identifiers::canonicalize_id,
     importers::{ActorIdResolver, ApClient},
     vocabulary::{ANNOUNCE, FOLLOW, LIKE},

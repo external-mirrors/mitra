@@ -22,8 +22,8 @@ use mitra_validators::{
 };
 
 use crate::{
+    adapters::sync::sync_conversation,
     authority::Authority,
-    builders::add_context_activity::sync_conversation,
     identifiers::canonicalize_id,
     importers::{
         get_post_by_object_id,

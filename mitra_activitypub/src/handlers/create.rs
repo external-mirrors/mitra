@@ -24,8 +24,8 @@ use mitra_models::{
 use mitra_validators::errors::ValidationError;
 
 use crate::{
+    adapters::sync::sync_conversation,
     authority::Authority,
-    builders::add_context_activity::sync_conversation,
     identifiers::{
         canonicalize_id,
         parse_local_actor_id,
