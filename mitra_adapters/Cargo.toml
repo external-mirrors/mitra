@@ -27,7 +27,7 @@ thiserror = "2.0.18"
 # Async runtime
 tokio = { version = "~1.51.0", features = ["macros"] }
 # Used to work with UUIDs
-uuid = "1.12.1"
+uuid = "1.23.0"
 
 apx_core = { path = "../apx_core" }
 apx_sdk = { path = "../apx_sdk", default-features = false }

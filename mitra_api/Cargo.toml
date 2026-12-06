@@ -48,7 +48,7 @@ tokio = { version = "~1.51.0", features = ["macros"] }
 # Used to work with URLs
 url = "2.4.1"
 # Used to work with UUIDs
-uuid = { version = "1.12.1", features = ["serde", "v4"] }
+uuid = { version = "1.23.0", features = ["serde", "v4"] }
 
 apx_core = { path = "../apx_core" }
 apx_sdk = { path = "../apx_sdk", default-features = false }

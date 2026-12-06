@@ -40,7 +40,7 @@ tokio-postgres-rustls = "0.14.0"
   rustls = { version = "0.23.23", default-features = false }
   rustls-pki-types = { version = "1.15.1" }
 # Used to work with UUIDs
-uuid = { version = "~1.12.1", features = ["serde", "v4"] }
+uuid = { version = "1.23.0", features = ["serde", "v4"] }
 
 apx_core = { path = "../apx_core", features = ["experiments"] }
 mitra_utils = { path = "../mitra_utils" }

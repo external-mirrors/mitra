@@ -29,7 +29,7 @@ thiserror = "2.0.18"
 # Async runtime
 tokio = { version = "~1.51.0" }
 # Used to work with UUIDs
-uuid = { version = "1.12.1" }
+uuid = { version = "1.23.0" }
 # Used for working with block/allow lists
 wildmatch = "2.1.1"
 
