@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Added support for multikeys encoded using `base-64-url-no-pad` alphabet.
 - Added `verify_json_signature` function.
+- Added `mldsa-44-pub` and `mldsa-44-priv` multicodecs.
 
 ### Changed
 
