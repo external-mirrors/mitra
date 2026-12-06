@@ -39,8 +39,7 @@ iri-string = { version = "0.7.14", features = ["serde"] }
 # Used for working with ECDSA signatures
 k256 = { version = "0.14.0", default-features = false, features = ["std", "ecdsa"] }
 # Used to generate random numbers
-rand = "0.8.4"
-rand_10 = { package = "rand", version = "0.10.0" }
+rand = "0.10.0"
 # Used for working with regular expressions
 regex = "1.10.6"
 # Used for working with RSA keys
@@ -67,8 +66,7 @@ percent-encoding = "2.3.1"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 # https://docs.rs/getrandom/#webassembly-support
-getrandom =  { version = "0.2", features = ["js"] }
-getrandom_0_4 = { package = "getrandom", version = "0.4", features = ["wasm_js"] }
+getrandom = { version = "0.4", features = ["wasm_js"] }
 
 # No other way to enable feature for a specific target
 # https://github.com/rust-lang/cargo/issues/1197
@@ -82,7 +80,7 @@ minisign = ["blake2"]
 
 experiments = ["caip", "did-pkh", "eip191", "minisign"]
 
-test-utils = ["rand/small_rng"]
+test-utils = []
 
 [lints]
 workspace = true

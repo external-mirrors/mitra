@@ -20,7 +20,7 @@ use rsa::{
         Verifier,
     },
 };
-use rand_10::rngs::SysRng;
+use rand::rngs::SysRng;
 use sha2::Sha256;
 
 use crate::{
@@ -39,7 +39,7 @@ pub fn generate_rsa_key() -> Result<RsaSecretKey, RsaError> {
 
 #[cfg(any(test, feature = "test-utils"))]
 pub fn generate_weak_rsa_key() -> Result<RsaSecretKey, RsaError> {
-    use rand_10::{rngs::StdRng, SeedableRng};
+    use rand::{rngs::StdRng, SeedableRng};
     let mut rng = StdRng::seed_from_u64(0);
     let bits = 1024;
     RsaSecretKey::new(&mut rng, bits)

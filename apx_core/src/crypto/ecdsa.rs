@@ -9,7 +9,7 @@ use k256::{
     },
     elliptic_curve::common::Generate,
 };
-use rand_10::{rand_core::UnwrapErr, rngs::SysRng};
+use rand::{rand_core::UnwrapErr, rngs::SysRng};
 use sha3::{Digest, Keccak256};
 
 pub type EcdsaError = Error;

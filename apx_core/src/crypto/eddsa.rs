@@ -17,7 +17,7 @@ use ed25519_dalek::{
     Verifier,
     VerifyingKey,
 };
-use rand_10::{
+use rand::{
     rand_core::UnwrapErr,
     rngs::SysRng,
 };
@@ -39,7 +39,7 @@ pub fn generate_ed25519_key() -> SecretKey {
 
 #[cfg(any(test, feature = "test-utils"))]
 pub fn generate_weak_ed25519_key() -> SecretKey {
-    use rand_10::{rngs::StdRng, SeedableRng};
+    use rand::{rngs::StdRng, SeedableRng};
     let mut rng = StdRng::seed_from_u64(0);
     let keypair = SigningKey::generate(&mut rng);
     keypair.to_bytes()

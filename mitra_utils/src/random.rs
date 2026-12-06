@@ -1,4 +1,4 @@
-use rand::{Rng as _};
+use rand::{RngExt as _};
 
 pub fn generate_random_sequence<const LEN: usize>() -> [u8; LEN] {
     let mut rng = rand::rng();
