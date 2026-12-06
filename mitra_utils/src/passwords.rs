@@ -1,6 +1,10 @@
 use pbkdf2::{
+    password_hash::phc::{
+        Error as PhcError,
+        PasswordHash,
+    },
+    PasswordVerifier,
     Pbkdf2,
-    password_hash::{PasswordHash, PasswordVerifier},
 };
 use thiserror::Error;
 
@@ -13,7 +17,7 @@ pub enum PasswordError {
     #[error(transparent)]
     Argon2(#[from] argon2::Error),
     #[error(transparent)]
-    Pbkdf2(#[from] pbkdf2::password_hash::Error),
+    Pbkdf2(#[from] PhcError),
 }
 
 pub fn hash_password(password: &str) -> Result<String, PasswordError> {
@@ -44,7 +48,7 @@ pub fn verify_password(
             hash=hash.replace('.', "+"),
         );
         let parsed_digest = PasswordHash::new(&phc_digest)?;
-        let is_valid = Pbkdf2
+        let is_valid = Pbkdf2::default()
             .verify_password(password.as_bytes(), &parsed_digest)
             .is_ok();
         return Ok(is_valid);
