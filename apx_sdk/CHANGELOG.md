@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Changed MSRV to 1.89.
 - Changed license from AGPL-3.0 to MIT.
+- Stop requiring `hex` dependency if `eip191` feature is not enabled.
 
 ### Fixed
 

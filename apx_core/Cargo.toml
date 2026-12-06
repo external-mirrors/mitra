@@ -24,7 +24,7 @@ ed25519-dalek = { version = "2.0.0", features = ["pem", "pkcs8", "rand_core"] }
 # Used to parse URI query parameters
 form_urlencoded = "1.2.2"
 # Used to work with hexadecimal strings
-hex = "0.4.3"
+hex = { version = "0.4.3", optional = true }
 # Used for verifying HTTP signatures
 http_0_2 = { package = "http", version = "0.2.9" }
 http = "1.1.0"
@@ -77,7 +77,7 @@ chrono = { version = "0.4.34", default-features = false, features = ["std", "ser
 [features]
 caip = []
 did-pkh = ["caip"]
-eip191 = ["did-pkh"]
+eip191 = ["did-pkh", "hex"]
 minisign = ["blake2"]
 
 experiments = ["caip", "did-pkh", "eip191", "minisign"]
