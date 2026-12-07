@@ -51,8 +51,7 @@ pub enum PublicKey {
 impl PublicKey {
     /// Parses multikey string
     pub fn from_multikey(public_key_multibase: &str) -> Result<Self, KeySerializationError> {
-        let public_key_multicode = Multibase::Base58Btc
-            .decode_exact(public_key_multibase)
+        let (_, public_key_multicode) = Multibase::decode(public_key_multibase)
             .map_err(|_| KeySerializationError::Multikey("invalid key encoding"))?;
         let public_key_decoded = Multicodec::decode(&public_key_multicode)
             .map_err(|_| KeySerializationError::Multikey("unexpected key type"))?;
@@ -146,6 +145,16 @@ mod tests {
         let encoded = public_key.to_multikey().unwrap();
         let decoded = PublicKey::from_multikey(&encoded).unwrap();
         assert_eq!(decoded, public_key);
+    }
+
+    #[test]
+    fn test_public_key_ed25519_multikey_encode_decode_base64() {
+        let secret_key = generate_weak_ed25519_key();
+        let public_key = ed25519_public_key_from_secret_key(&secret_key);
+        let public_key_multicode = Multicodec::Ed25519Pub.encode(public_key.as_bytes());
+        let encoded = Multibase::Base64UrlNoPad.encode(&public_key_multicode);
+        let decoded = PublicKey::from_multikey(&encoded).unwrap();
+        assert_eq!(decoded, PublicKey::Ed25519(public_key));
     }
 
     #[test]
