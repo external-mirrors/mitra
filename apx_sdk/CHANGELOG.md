@@ -22,6 +22,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Fixed
 
 - Changed allowed number of redirects in `fetch_object` to 3.
+- Return error if `did:key` encodes secret key or hash.
 
 ## [0.28.0] - 2026-11-03
 
