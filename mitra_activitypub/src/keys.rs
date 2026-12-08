@@ -33,6 +33,7 @@ fn into_validation_error(key_error: KeySerializationError) -> ValidationError {
         KeySerializationError::Rsa(_) => ValidationError("invalid RSA key"),
         KeySerializationError::Ed25519(_) => ValidationError("invalid Ed25519 key"),
         KeySerializationError::Multikey(message) => ValidationError(message),
+        KeySerializationError::Pem(message) => ValidationError(message),
     }
 }
 

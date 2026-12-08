@@ -1,5 +1,9 @@
 //! # Public keys and secret keys
 
+use spki::{
+    Document,
+    SubjectPublicKeyInfoRef,
+};
 use thiserror::Error;
 
 use crate::{
@@ -13,6 +17,7 @@ use crate::{
             Ed25519PublicKey,
             Ed25519SecretKey,
             Ed25519SerializationError,
+            EDDSA_ALGORITHM_ID,
         },
         rsa::{
             deserialize_rsa_public_key,
@@ -39,6 +44,9 @@ pub enum KeySerializationError {
 
     #[error("{0}")]
     Multikey(&'static str),
+
+    #[error("{0}")]
+    Pem(&'static str)
 }
 
 /// Public key
@@ -83,12 +91,21 @@ impl PublicKey {
 
     /// Parses public key in PEM format
     pub fn from_pem(public_key_pem: &str) -> Result<Self, KeySerializationError> {
-        let public_key = match deserialize_rsa_public_key(public_key_pem) {
-            Ok(public_key) => PublicKey::Rsa(public_key),
-            Err(_) => {
+        if let Ok(public_key) = deserialize_rsa_public_key(public_key_pem) {
+            return Ok(PublicKey::Rsa(public_key));
+        };
+        let (_, document) = Document::from_pem(public_key_pem)
+            .map_err(|_| KeySerializationError::Pem("invalid PEM data"))?;
+        let algorithm_id = SubjectPublicKeyInfoRef::try_from(document.as_bytes())
+            .map_err(|_| KeySerializationError::Pem("invalid PEM data"))?
+            .algorithm
+            .oid;
+        let public_key = match algorithm_id {
+            EDDSA_ALGORITHM_ID => {
                 let public_key = ed25519_public_key_from_pkcs8_pem(public_key_pem)?;
                 PublicKey::Ed25519(public_key)
             },
+            _ => return Err(KeySerializationError::Pem("unexpected key type")),
         };
         Ok(public_key)
     }
@@ -130,6 +147,7 @@ impl SecretKey {
 
 #[cfg(test)]
 mod tests {
+    use rsa::pkcs1::{EncodeRsaPublicKey, LineEnding};
     use crate::{
         crypto::{
             eddsa::generate_weak_ed25519_key,
@@ -182,5 +200,22 @@ mod tests {
         let encoded = public_key.to_pem().unwrap();
         let decoded = PublicKey::from_pem(&encoded).unwrap();
         assert_eq!(decoded, public_key);
+    }
+
+    #[test]
+    fn test_public_key_rsa_pem_decode_pkcs1() {
+        let secret_key = generate_weak_rsa_key().unwrap();
+        let public_key = RsaPublicKey::from(secret_key);
+        let encoded = public_key.to_pkcs1_pem(LineEnding::LF).unwrap();
+        let decoded = PublicKey::from_pem(&encoded).unwrap();
+        assert_eq!(decoded, PublicKey::Rsa(public_key));
+    }
+
+    #[test]
+    fn test_public_key_rsa_pem_decode_nowrap() {
+        let public_key_pem = "-----BEGIN PUBLIC KEY-----\nMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC8ehqQ7n6+pw19U8q2UtxE/9017STW3yRnnqV5nVk8LJ00ba+berqwekxDW+nw77GAu3TJ+hYeeSerUNPup7y3yO3V
+YsFtrgWDQ/s8k86sNBU+Ce2GOL7seh46kyAWgJeohh4Rcrr23rftHbvxOcRM8VzYuCeb1DgVhPGtA0xULwIDAQAB\n-----END PUBLIC KEY-----";
+        let decoded = PublicKey::from_pem(public_key_pem).unwrap();
+        assert!(matches!(decoded, PublicKey::Rsa(_)));
     }
 }

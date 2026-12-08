@@ -27,6 +27,8 @@ use crate::{
     multicodec::Multicodec,
 };
 
+pub(crate) use ed25519_dalek::pkcs8::{ALGORITHM_OID as EDDSA_ALGORITHM_ID};
+
 pub type Ed25519SecretKey = SecretKey;
 pub type Ed25519PublicKey = VerifyingKey;
 pub type EddsaError = SignatureError;
