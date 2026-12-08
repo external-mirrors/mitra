@@ -24,5 +24,17 @@ mitra_config = { path = "../mitra_config" }
 mitra_cli = { path = "../mitra_cli" }
 mitra_workers = { path = "../mitra_workers" }
 
+# Choose crypto backend for rustls
+# NOTE: openssl is included in lockfile because of apx_sdk/native-tls
+# NOTE: aws-lc-rs is included in lockfile because of apx_sdk/rustls-tls (default)
+# NOTE: rustls/ring is also selected in mitra_adapters
+rustls = { version = "0.23.23", default-features = false, features = ["ring"] }
+apx_sdk = { path = "../apx_sdk", default-features = false, features = ["rustls-tls-no-provider"] }
+monero-rpc = { version = "0.6.0", default-features = false, features = ["rustls-tls-no-provider"] }
+
+# Choose unicode backend for idna
+# https://github.com/hsivonen/idna_adapter
+idna_adapter = "~1.1.0"
+
 [lints]
 workspace = true

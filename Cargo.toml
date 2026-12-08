@@ -15,7 +15,6 @@ members = [
   "mitra_workers",
 ]
 default-members = [
-  ".",
   "apx_core",
   "apx_sdk",
   "mitra",

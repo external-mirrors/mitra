@@ -50,10 +50,6 @@ url = "2.4.1"
 # Used to work with UUIDs
 uuid = { version = "1.12.1", features = ["serde", "v4"] }
 
-# Choose unicode backend for idna
-# https://github.com/hsivonen/idna_adapter
-idna_adapter = "~1.1.0"
-
 apx_core = { path = "../apx_core" }
 apx_sdk = { path = "../apx_sdk", default-features = false }
 mitra_activitypub = { path = "../mitra_activitypub" }

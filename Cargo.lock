@@ -2160,13 +2160,17 @@ name = "mitra"
 version = "6.1.1-dev"
 dependencies = [
  "anyhow",
+ "apx_sdk",
  "clap",
+ "idna_adapter",
  "log",
  "mitra_adapters",
  "mitra_api",
  "mitra_cli",
  "mitra_config",
  "mitra_workers",
+ "monero-rpc",
+ "rustls",
  "tokio",
 ]
 
@@ -2237,7 +2241,6 @@ dependencies = [
  "chrono",
  "emojis",
  "hex",
- "idna_adapter",
  "indexmap",
  "log",
  "minijinja",

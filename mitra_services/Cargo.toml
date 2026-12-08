@@ -22,7 +22,7 @@ log = "0.4.20"
 # Used to work with Monero addresses
 monero = "0.22.1"
 # Used to work with monero-wallet-rpc
-monero-rpc = { version = "0.6.0", default-features = false, features = ["rpc_authentication", "rustls-tls-no-provider"] }
+monero-rpc = { version = "0.6.0", default-features = false, features = ["rpc_authentication"] }
 # Used to work with monero-lws API
 monero-lws = { version = "0.4.0" }
 # Used for working with regular expressions
