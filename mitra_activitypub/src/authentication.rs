@@ -339,6 +339,8 @@ pub async fn verify_signed_object(
         Err(JsonSignatureError::NoProof) => {
             return Err(AuthenticationError::NoJsonSignature);
         },
+        Err(JsonSignatureError::UnsupportedProofType) =>
+            return Err(AuthenticationError::UnsupportedSignatureAlgorithm),
         Err(other_error) => return Err(other_error.into()),
     };
     if signature_data.expires_at.is_some_and(|exp| exp < Utc::now()) {

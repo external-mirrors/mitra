@@ -19,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Increased the size of the key produced by `generate_weak_rsa_key` to 1024 bits.
 - Raised minimum `serde_json` version to 1.0.157.
 - **Breaking:** Return `KeySerializationError::Pem` when key of unsupported type is passed to `PublicKey::from_pem`.
+- **Breaking:** Return `JsonSignatureVerificationError::UnsupportedProofType` when cryptosuite is not supported.
 
 ### Fixed
 

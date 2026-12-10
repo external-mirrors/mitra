@@ -114,6 +114,9 @@ pub enum JsonSignatureVerificationError {
     #[error("{0}")]
     InvalidProof(&'static str),
 
+    #[error("unsupported proof type")]
+    UnsupportedProofType,
+
     #[error(transparent)]
     CanonicalizationError(#[from] CanonicalizationError),
 
@@ -161,10 +164,10 @@ pub fn get_json_signature(
         let cryptosuite = proof_config.cryptosuite.as_ref()
             .ok_or(VerificationError::InvalidProof("cryptosuite is not specified"))?;
         ProofType::from_cryptosuite(cryptosuite)
-            .map_err(|_| VerificationError::InvalidProof("unsupported proof type"))?
+            .map_err(|_| VerificationError::UnsupportedProofType)?
     } else {
         proof_config.proof_type.parse()
-            .map_err(|_| VerificationError::InvalidProof("unsupported proof type"))?
+            .map_err(|_| VerificationError::UnsupportedProofType)?
     };
     let verification_method = VerificationMethod::parse(&proof_config.verification_method)
         .map_err(VerificationError::InvalidProof)?;

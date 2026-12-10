@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Announce private group activities to group followers.
 - Don't block delivery queue if a portable local recipient was deleted.
+- Don't reject activities that contain an integrity proof with unsupported cryptosuite.
 
 ## [6.1.0] - 2026-11-28
 
