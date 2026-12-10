@@ -3,7 +3,6 @@ use apx_core::{
         common::PublicKey,
         eddsa::{
             ed25519_public_key_from_bytes,
-            Ed25519PublicKey,
             Ed25519SerializationError,
         },
         rsa::{
@@ -26,10 +25,9 @@ use apx_core::{
         Uri,
     },
     json_signatures::{
-        proofs::ProofType,
         verify::{
             get_json_signature,
-            verify_eddsa_json_signature,
+            verify_json_signature,
             JsonSignatureVerificationError as JsonSignatureError,
             VerificationMethod,
         },
@@ -236,17 +234,6 @@ fn get_signer_key(
     Ok(public_key)
 }
 
-fn get_signer_ed25519_key(
-    profile: &DbActorProfile,
-    key_id: &str,
-) -> Result<Ed25519PublicKey, AuthenticationError> {
-    let public_key = get_signer_key(profile, key_id)?;
-    let PublicKey::Ed25519(ed25519_public_key) = public_key else {
-        return Err(AuthenticationError::UnexpectedKeyType);
-    };
-    Ok(ed25519_public_key)
-}
-
 /// Verifies HTTP signature and returns signer
 pub async fn verify_signed_request(
     ap_client: &ApClient,
@@ -348,7 +335,7 @@ pub async fn verify_signed_object(
     };
 
     let signer = match signature_data.verification_method {
-        VerificationMethod::HttpUri(key_id) => {
+        VerificationMethod::HttpUri(ref key_id) => {
             // Can this object be signed with this key?
             if !is_same_origin(object_id, key_id.as_str())? {
                 return Err(AuthenticationError::UnexpectedKeyOrigin);
@@ -357,23 +344,9 @@ pub async fn verify_signed_object(
             let signer_id = key_id_to_actor_id(key_id.as_str())
                 .map_err(|_| ValidationError("invalid key ID"))?;
             let signer = get_signer(ap_client, db_pool, &signer_id, no_fetch).await?;
-            match signature_data.proof_type {
-                #[expect(deprecated)]
-                ProofType::JcsEddsaSignature | ProofType::EddsaJcsSignature => {
-                    // Check reciprocal claim
-                    let signer_key = get_signer_ed25519_key(
-                        &signer,
-                        key_id.as_str(),
-                    )?;
-                    verify_eddsa_json_signature(
-                        &signer_key,
-                        &signature_data.object,
-                        &signature_data.proof_config,
-                        &signature_data.signature,
-                    )?;
-                },
-                _ => return Err(AuthenticationError::UnsupportedSignatureAlgorithm),
-            };
+            // Checking reciprocal claim `verificationMethod` <-> actor key
+            let signer_key = get_signer_key(&signer, key_id.as_str())?;
+            verify_json_signature(&signature_data, &signer_key)?;
             signer
         },
         VerificationMethod::ApUri(ap_uri) => {

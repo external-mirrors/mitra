@@ -7,6 +7,7 @@ use thiserror::Error;
 
 use crate::{
     crypto::{
+        common::PublicKey,
         eddsa::{verify_eddsa_signature, Ed25519PublicKey},
         rsa::{verify_rsa_sha256_signature, RsaPublicKey},
     },
@@ -123,6 +124,9 @@ pub enum JsonSignatureVerificationError {
     #[error("invalid encoding")]
     InvalidEncoding(#[from] MultibaseError),
 
+    #[error("unexpected key type")]
+    UnexpectedKeyType,
+
     #[error("invalid signature")]
     InvalidSignature,
 }
@@ -233,6 +237,31 @@ pub fn verify_blake2_ed25519_json_signature(
     let canonical_object = canonicalize_object(object)?;
     verify_minisign_signature(signer, &canonical_object, signature)
         .map_err(|_| VerificationError::InvalidSignature)
+}
+
+/// Verifies the integrity proof
+pub fn verify_json_signature(
+    signature_data: &JsonSignatureData,
+    signer_key: &PublicKey,
+) -> Result<(), VerificationError> {
+    match signature_data.proof_type {
+        #[expect(deprecated)]
+        ProofType::JcsEddsaSignature | ProofType::EddsaJcsSignature => {
+            let PublicKey::Ed25519(public_key) = signer_key else {
+                return Err(VerificationError::UnexpectedKeyType);
+            };
+            verify_eddsa_json_signature(
+                public_key,
+                &signature_data.object,
+                &signature_data.proof_config,
+                &signature_data.signature,
+            )?;
+        },
+        // TODO: `ProofType` enum should only include algorithms
+        // supported by this function.
+        _ => return Err(VerificationError::UnsupportedProofType),
+    };
+    Ok(())
 }
 
 #[cfg(test)]
@@ -466,6 +495,12 @@ mod tests {
             &signature_data.signature,
         );
         assert_eq!(result.is_ok(), true);
+
+        let result = verify_json_signature(
+            &signature_data,
+            &PublicKey::Ed25519(signer_public_key),
+        );
+        assert_eq!(result.is_ok(), true);
     }
 
     #[test]
@@ -556,9 +591,9 @@ mod tests {
         assert_eq!(result.is_ok(), true);
     }
 
+    // https://w3c.github.io/vc-di-eddsa/#representation-eddsa-jcs-2022
     #[test]
     fn test_create_and_verify_eddsa_signature_vc_di_eddsa_test_vector() {
-        // https://w3c.github.io/vc-di-eddsa/#representation-eddsa-jcs-2022
         let secret_key_multibase = "z3u2en7t5LR2WtQH5PfFqMqwVHBeXouLzo6haApm8XHqvjxq";
         let secret_key = ed25519_secret_key_from_multikey(secret_key_multibase).unwrap();
         let key_id = "did:key:z6MkrJVnaZkeFzdQyMZu1cgjg7k1pZZ6pvBQ7XJPt4swbTQ2#z6MkrJVnaZkeFzdQyMZu1cgjg7k1pZZ6pvBQ7XJPt4swbTQ2";
