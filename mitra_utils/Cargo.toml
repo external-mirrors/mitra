@@ -10,7 +10,8 @@ publish.workspace = true
 
 [dependencies]
 # Used for HTML sanitization
-ammonia = "~4.1.9"
+# NOTE: `dom::append` must be compared after every update
+ammonia = "=4.1.10"
   html5ever = "0.39.0"
 # Used to generate identicons
 eth-blockies = "1.1.0"
