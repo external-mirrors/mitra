@@ -64,7 +64,11 @@ use crate::{
         is_actor_importer_error,
         ApClient,
     },
-    utils::{db_url_to_http_url, parse_http_url_from_db},
+    utils::{
+        db_url_to_http_url,
+        parse_http_url_from_db,
+        parse_id_from_db,
+    },
 };
 
 const JOB_TIMEOUT: u32 = 3600; // 1 hour
@@ -455,7 +459,7 @@ pub async fn process_queued_outgoing_activities(
     config: &Config,
     db_pool: &DatabaseConnectionPool,
 ) -> Result<(), DatabaseError> {
-    let filter = FederationFilter::init_with_pool(config, db_pool).await?;
+    let filter = FederationFilter::init_with_pool(db_pool).await?;
     let batch = get_job_batch(
         db_client_await!(db_pool),
         JobType::OutgoingActivity,
@@ -468,31 +472,37 @@ pub async fn process_queued_outgoing_activities(
             serde_json::from_value(job.job_data)
                 .map_err(|_| DatabaseTypeError)?;
         let mut recipients = job_data.recipients;
-        if recipients.is_empty() {
-            log::warn!("delivery has no remote recipients");
-            let db_client = &**get_database_client(db_pool).await?;
-            delete_job_from_queue(db_client, job.id).await?;
-            continue;
-        };
 
         let activity_id = job_data.activity["id"].as_str()
             .ok_or(DatabaseTypeError)?;
         let canonical_activity_id = canonicalize_id(activity_id)
             .map_err(|_| DatabaseTypeError)?;
-        // If portable actor has local account,
-        // activity will be simply added to its inbox
         #[cfg(not(feature = "mini"))]
         for recipient in recipients.iter_mut() {
+            let recipient_id = parse_id_from_db(&recipient.id)?;
+            if recipient_id.origin() == instance.uri().origin() {
+                // Recipient is a managed account
+                // TODO: add to inbox collection?
+                recipient.is_delivered = true;
+                continue;
+            };
             let recipient_inbox = parse_http_url_from_db(&recipient.inbox)
                 .expect("actor inbox URL should be valid");
             let is_local = recipient_inbox.origin() == instance.uri().origin();
+            // If a portable actor has a local account,
+            // activity will be simply added to its inbox
             // TODO: FEP-EF61: bulk add
             if is_local && !recipient.is_delivered {
                 let db_client = &**get_database_client(db_pool).await?;
-                let profile = get_remote_profile_by_actor_id(
+                let profile = match get_remote_profile_by_actor_id(
                     db_client,
                     &recipient.id,
-                ).await?;
+                ).await {
+                    Ok(profile) => profile,
+                    // Recipient was deleted
+                    Err(DatabaseError::NotFound(_)) => continue,
+                    Err(other_error) => return Err(other_error),
+                };
                 if profile.has_portable_account() {
                     add_object_to_collection(
                         db_client,
@@ -506,6 +516,19 @@ pub async fn process_queued_outgoing_activities(
                 };
                 recipient.is_delivered = true;
             };
+        };
+
+        if job_data.failure_count == 0
+            && recipients.iter().all(|recipient| recipient.is_delivered)
+        {
+            log::info!(
+                "delivery has no remote recipients ({} local): {}",
+                recipients.len(),
+                canonical_activity_id,
+            );
+            let db_client = &**get_database_client(db_pool).await?;
+            delete_job_from_queue(db_client, job.id).await?;
+            continue;
         };
 
         if !instance.federation.enabled {
@@ -525,7 +548,6 @@ pub async fn process_queued_outgoing_activities(
             job_data.activity,
         );
 
-        // TODO: perform filtering in OutgoingActivityJobData::prepare_recipients
         for recipient in recipients.iter_mut() {
             if !recipient.is_finished() {
                 let recipient_hostname =
@@ -722,11 +744,13 @@ pub async fn fetcher_queue_executor(
                 ).await
             },
             FetcherJobData::Affiliations { actor_id } => {
+                // TODO: always fetch the entire collection
+                const LIMIT: usize = 100;
                 import_affiliations(
                     config,
                     db_pool,
                     &actor_id,
-                    COLLECTION_LIMIT,
+                    LIMIT,
                 ).await
             },
         };

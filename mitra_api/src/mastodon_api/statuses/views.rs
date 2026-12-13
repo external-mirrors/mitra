@@ -19,16 +19,15 @@ use uuid::Uuid;
 use mitra_activitypub::{
     adapters::{
         posts::{delete_local_post, delete_group_post},
+        sync::sync_conversation,
         users::get_actor_data,
     },
     authority::Authority,
     builders::{
         announce::prepare_announce,
-        add_context_activity::sync_conversation,
         add_note::prepare_add_note,
         create_note::prepare_create_note,
         like::prepare_like,
-        note::build_note,
         remove_note::prepare_remove_note,
         undo_announce::prepare_undo_announce,
         undo_like::prepare_undo_like,
@@ -54,11 +53,15 @@ use mitra_models::{
         DatabaseConnectionPool,
         DatabaseError,
     },
+    groups::helpers::{
+        can_participate_in_group,
+        get_group_by_id,
+    },
     polls::types::{PollData, PollResult},
     posts::helpers::{
-        add_related_posts,
         add_user_actions,
         can_create_post,
+        get_post_by_id_for_update,
         get_post_by_id_for_view,
     },
     posts::queries::{
@@ -71,7 +74,6 @@ use mitra_models::{
         get_repost_by_author,
         get_thread,
         set_pinned_flag,
-        set_post_ipfs_cid,
         update_post,
     },
     posts::types::{
@@ -81,10 +83,7 @@ use mitra_models::{
         RelatedPosts,
         Visibility,
     },
-    profiles::{
-        queries::get_profile_by_id,
-        types::Origin::Local,
-    },
+    profiles::types::Origin::Local,
     reactions::queries::{
         create_reaction,
         delete_reaction,
@@ -92,10 +91,7 @@ use mitra_models::{
     },
     reactions::types::{ReactionData, ReactionDetailed},
 };
-use mitra_services::{
-    ipfs::{store as ipfs_store},
-    media::{MediaServer, MediaStorage},
-};
+use mitra_services::media::MediaServer;
 use mitra_validators::{
     errors::ValidationError,
     posts::{
@@ -188,9 +184,18 @@ async fn create_status(
         if maybe_in_reply_to.is_some() {
             return Err(ValidationError("group_id can't be specified for a reply").into());
         };
-        match get_profile_by_id(db_client, group_id).await {
-            Ok(profile) if profile.is_group() => Some(profile),
-            Ok(_) | Err(DatabaseError::NotFound(_)) => {
+        match get_group_by_id(db_client, group_id).await {
+            Ok(profile) => {
+                if !can_participate_in_group(
+                    db_client,
+                    current_user.id,
+                    profile.id,
+                ).await? {
+                    return Err(ValidationError("can't create posts in this group").into());
+                };
+                Some(profile)
+            },
+            Err(DatabaseError::NotFound(_)) => {
                 return Err(ValidationError("invalid group ID").into());
             },
             Err(other_error) => return Err(other_error.into()),
@@ -476,6 +481,8 @@ async fn get_status(
     let db_client = &**get_database_client(&db_pool).await?;
     let maybe_current_user = match auth {
         Some(auth) => Some(get_current_user(db_client, auth.token()).await?),
+        None if config.profile_access_limited =>
+            return Err(MastodonError::PermissionError),
         None => None,
     };
     let post = get_post_by_id_for_view(
@@ -497,6 +504,7 @@ async fn get_status(
     Ok(HttpResponse::Ok().json(status))
 }
 
+// https://docs.joinmastodon.org/methods/statuses/#source
 #[get("/{status_id}/source")]
 async fn get_status_source(
     auth: BearerAuth,
@@ -505,14 +513,16 @@ async fn get_status_source(
 ) -> Result<HttpResponse, MastodonError> {
     let db_client = &**get_database_client(&db_pool).await?;
     let current_user = get_current_user(db_client, auth.token()).await?;
-    let post = get_post_by_id(db_client, *status_id).await?;
-    if post.author.id != current_user.id {
-        return Err(MastodonError::PermissionError);
-    };
+    let post = get_post_by_id_for_update(
+        db_client,
+        &current_user.profile,
+        *status_id,
+    ).await?;
     let status_source = StatusSource::from_post(post);
     Ok(HttpResponse::Ok().json(status_source))
 }
 
+// https://docs.joinmastodon.org/methods/statuses/#edit
 #[put("/{status_id}")]
 async fn edit_status(
     auth: BearerAuth,
@@ -524,10 +534,11 @@ async fn edit_status(
 ) -> Result<HttpResponse, MastodonError> {
     let db_client = &mut **get_database_client(&db_pool).await?;
     let current_user = get_current_user(db_client, auth.token()).await?;
-    let post = get_post_by_id(db_client, *status_id).await?;
-    if post.author.id != current_user.id {
-        return Err(MastodonError::PermissionError);
-    };
+    let post = get_post_by_id_for_update(
+        db_client,
+        &current_user.profile,
+        *status_id,
+    ).await?;
     let maybe_in_reply_to = if let Some(in_reply_to_id) = post.in_reply_to_id {
         let in_reply_to = get_post_by_id(db_client, in_reply_to_id).await?;
         Some(in_reply_to)
@@ -622,6 +633,7 @@ async fn edit_status(
     Ok(HttpResponse::Ok().json(status))
 }
 
+// https://docs.joinmastodon.org/methods/statuses/#delete
 #[delete("/{status_id}")]
 async fn delete_status(
     auth: BearerAuth,
@@ -632,10 +644,11 @@ async fn delete_status(
 ) -> Result<HttpResponse, MastodonError> {
     let db_client = &mut **get_database_client(&db_pool).await?;
     let current_user = get_current_user(db_client, auth.token()).await?;
-    let post = get_post_by_id(db_client, *status_id).await?;
-    if post.author.id != current_user.id {
-        return Err(MastodonError::PermissionError);
-    };
+    let post = get_post_by_id_for_update(
+        db_client,
+        &current_user.profile,
+        *status_id,
+    ).await?;
     delete_local_post(
         &config,
         db_client,
@@ -669,6 +682,8 @@ async fn get_context(
     let db_client = &**get_database_client(&db_pool).await?;
     let maybe_current_user = match auth {
         Some(auth) => Some(get_current_user(db_client, auth.token()).await?),
+        None if config.profile_access_limited =>
+            return Err(MastodonError::PermissionError),
         None => None,
     };
     let posts = get_thread(
@@ -715,6 +730,8 @@ async fn get_thread_view(
     let db_client = &**get_database_client(&db_pool).await?;
     let maybe_current_user = match auth {
         Some(auth) => Some(get_current_user(db_client, auth.token()).await?),
+        None if config.profile_access_limited =>
+            return Err(MastodonError::PermissionError),
         None => None,
     };
     let posts = get_thread(
@@ -1296,73 +1313,6 @@ async fn conversation_tracking_view(
     Ok(HttpResponse::Ok().json(status))
 }
 
-#[post("/{status_id}/make_permanent")]
-async fn make_permanent(
-    auth: BearerAuth,
-    config: web::Data<Config>,
-    connection_info: ConnectionInfo,
-    db_pool: web::Data<DatabaseConnectionPool>,
-    status_id: web::Path<Uuid>,
-) -> Result<HttpResponse, MastodonError> {
-    let db_client = &mut **get_database_client(&db_pool).await?;
-    let current_user = get_current_user(db_client, auth.token()).await?;
-    let mut post = get_post_by_id(db_client, *status_id).await?;
-    if post.ipfs_cid.is_some() {
-        return Err(MastodonError::OperationError("post already saved to IPFS"));
-    };
-    if post.author.id != current_user.id || !post.is_public() {
-        // Users can only archive their own public posts
-        return Err(MastodonError::PermissionError);
-    };
-    add_related_posts(db_client, vec![&mut post]).await?;
-    let ipfs_api_url = config.ipfs_api_url.as_ref()
-        .ok_or(MastodonError::NotSupported)?;
-    let media_storage = MediaStorage::new(&config);
-
-    let mut attachments = vec![];
-    for attachment in post.attachments.iter_mut() {
-        // Add attachment to IPFS
-        let image_data = media_storage
-            .read_file(&attachment.media.expect_file_info().file_name)
-            .map_err(MastodonError::from_internal)?;
-        let image_cid = ipfs_store::add(ipfs_api_url, image_data).await
-            .map_err(MastodonError::from_internal)?;
-        attachment.ipfs_cid = Some(image_cid.clone());
-        attachments.push((attachment.id, image_cid));
-    };
-    assert!(post.is_local());
-    let instance = config.instance();
-    let authority = Authority::server(instance.uri());
-    let media_server = MediaServer::new(&config);
-    let note = build_note(
-        &instance.webfinger_hostname(),
-        &authority,
-        &media_server,
-        &post,
-        true,
-    );
-    let post_metadata = serde_json::to_value(note)
-        .expect("object should be serializable");
-    let post_metadata_json = post_metadata.to_string().as_bytes().to_vec();
-    let post_metadata_cid = ipfs_store::add(ipfs_api_url, post_metadata_json).await
-        .map_err(MastodonError::from_internal)?;
-
-    set_post_ipfs_cid(db_client, post.id, &post_metadata_cid, attachments).await?;
-    post.ipfs_cid = Some(post_metadata_cid);
-
-    let base_url = get_request_base_url(connection_info);
-    let authority = Authority::from(&config.instance());
-    let media_server = ClientMediaServer::new(&config, &base_url);
-    let status = build_status(
-        db_client,
-        &authority,
-        &media_server,
-        Some(&current_user),
-        post,
-    ).await?;
-    Ok(HttpResponse::Ok().json(status))
-}
-
 #[post("/{status_id}/load_conversation")]
 async fn load_conversation(
     auth: BearerAuth,
@@ -1449,6 +1399,5 @@ pub fn status_api_scope() -> Scope {
         .service(bookmark_view)
         .service(unbookmark_view)
         .service(conversation_tracking_view)
-        .service(make_permanent)
         .service(load_conversation)
 }

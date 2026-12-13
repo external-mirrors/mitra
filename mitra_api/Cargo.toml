@@ -12,13 +12,14 @@ publish.workspace = true
 [dependencies]
 # Used to handle incoming HTTP requests
 # Disabled features: compression, cookies and http2
-actix-web = { version = "~4.11.0", default-features = false, features = ["compat", "macros", "unicode"] }
+actix-web = { version = "~4.18.2", default-features = false, features = ["compat", "macros", "unicode"] }
   actix-cors = "0.7.1"
-  actix-files = "0.6.10"
-  # actix-governor 0.8 + fixes
-  actix-governor = { git = "https://github.com/silverpill/actix-governor", rev = "68183543e26464dda0cc6994864e2bec2131b584" }
-  actix-multipart = { version = "0.7.2", default-features = false, features = ["derive"] }
+  actix-files = "0.7.0"
+  actix-governor = { git = "https://github.com/AaronErhardt/actix-governor", rev = "b14d4daf2c521202c72504306fd2e23dfd388357" }
+  actix-multipart = { version = "0.8.0", default-features = false, features = ["derive"] }
   actix-web-httpauth = "0.8.2"
+  # Not used directly; includes fixes for security issues
+  actix-http = "3.21.3"
 # Used for working with dates
 chrono = { version = "0.4.34", default-features = false, features = ["std", "serde"] }
 # Used to parse emoji shortcodes
@@ -26,7 +27,7 @@ emojis = "0.8.2"
 # Used to work with hexadecimal strings
 hex = { version = "0.4.3" }
 # Provides order-preserving map
-indexmap = "2.7.0"
+indexmap = "2.13.0"
 # Used for logging
 log = "0.4.20"
 # Used to render templates
@@ -37,7 +38,7 @@ num_cpus = "1.13.0"
 regex = "1.10.6"
 # Used for serialization/deserialization
 serde = { version = "1.0.210", features = ["derive"] }
-serde_json = "1.0.132"
+serde_json = "1.0.157"
 # Used to parse querystrings
 serde_qs = { version = "1.1.2", features = ["actix4"] }
 # Used for creating error types
@@ -47,11 +48,7 @@ tokio = { version = "~1.51.0", features = ["macros"] }
 # Used to work with URLs
 url = "2.4.1"
 # Used to work with UUIDs
-uuid = { version = "1.12.1", features = ["serde", "v4"] }
-
-# Choose unicode backend for idna
-# https://github.com/hsivonen/idna_adapter
-idna_adapter = "~1.1.0"
+uuid = { version = "1.23.0", features = ["serde", "v4"] }
 
 apx_core = { path = "../apx_core" }
 apx_sdk = { path = "../apx_sdk", default-features = false }
@@ -65,7 +62,7 @@ mitra_validators = { path = "../mitra_validators" }
 mitra_workers = { path = "../mitra_workers" }
 
 [dev-dependencies]
-serial_test = "3.0.0"
+serial_test = "3.5.0"
 
 apx_core = { path = "../apx_core", features = ["test-utils"] }
 mitra_config = { path = "../mitra_config", features = ["test-utils"] }

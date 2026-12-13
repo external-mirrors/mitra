@@ -17,26 +17,32 @@ use ed25519_dalek::{
     Verifier,
     VerifyingKey,
 };
+use rand::{
+    rand_core::UnwrapErr,
+    rngs::SysRng,
+};
 
 use crate::{
     multibase::Multibase,
     multicodec::Multicodec,
 };
 
+pub(crate) use ed25519_dalek::pkcs8::{ALGORITHM_OID as EDDSA_ALGORITHM_ID};
+
 pub type Ed25519SecretKey = SecretKey;
 pub type Ed25519PublicKey = VerifyingKey;
 pub type EddsaError = SignatureError;
 
 pub fn generate_ed25519_key() -> SecretKey {
-    let mut rng = rand::rngs::OsRng;
+    let mut rng = UnwrapErr(SysRng);
     let keypair = SigningKey::generate(&mut rng);
     keypair.to_bytes()
 }
 
 #[cfg(any(test, feature = "test-utils"))]
 pub fn generate_weak_ed25519_key() -> SecretKey {
-    use rand::SeedableRng;
-    let mut rng = rand::rngs::StdRng::seed_from_u64(0);
+    use rand::{rngs::StdRng, SeedableRng};
+    let mut rng = StdRng::seed_from_u64(0);
     let keypair = SigningKey::generate(&mut rng);
     keypair.to_bytes()
 }

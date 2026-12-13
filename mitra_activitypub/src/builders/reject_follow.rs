@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use mitra_config::Instance;
 use mitra_models::{
-    accounts::types::User,
+    accounts::types::ManagedAccount,
     database::{DatabaseClient, DatabaseError},
     profiles::types::{DbActor, DbActorProfile},
 };
@@ -63,7 +63,7 @@ fn build_reject_follow(
 pub async fn prepare_reject_follow(
     db_client: &impl DatabaseClient,
     instance: &Instance,
-    sender: &User,
+    sender: &impl ManagedAccount,
     source_actor: &DbActor,
     follow_activity_id: &str,
 ) -> Result<OutgoingActivityJobData, DatabaseError> {
@@ -75,7 +75,7 @@ pub async fn prepare_reject_follow(
     )?;
     let activity = build_reject_follow(
         &authority,
-        &sender.profile,
+        sender.profile(),
         &source_actor_id,
         &follow_activity_id,
     );

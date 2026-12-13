@@ -20,6 +20,11 @@ use crate::{
     vocabulary::RELATIONSHIP,
 };
 
+pub const AFFILIATION_NONE: &str = "none";
+pub const AFFILIATION_MEMBER: &str = "member";
+pub const AFFILIATION_ADMIN: &str = "admin";
+
+// https://codeberg.org/fediverse/fep/src/branch/main/fep/5219/fep-5219.md
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Affiliation {
@@ -63,8 +68,9 @@ impl Affiliation {
             subject: subject_id_builder.build_unchecked(&canonical_actor_id),
             object: group_id_builder.build(&group_id),
             relationship: match related_profile.relationship_type {
-                RelationshipType::GroupAdmin => "admin",
-                _ => "none",
+                RelationshipType::GroupAdmin => AFFILIATION_ADMIN,
+                RelationshipType::GroupMember => AFFILIATION_MEMBER,
+                _ => AFFILIATION_NONE,
             },
         }
     }

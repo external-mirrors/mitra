@@ -6,6 +6,143 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Added support for verification of ML-DSA-44 HTTP signatures and integrity proofs.
+
+### Fixed
+
+- Announce private group activities to group followers.
+- Don't block delivery queue if a portable local recipient was deleted.
+- Don't reject activities that contain an integrity proof with unsupported cryptosuite.
+
+## [6.1.0] - 2026-11-28
+
+### Added
+
+- Added support for creating private groups.
+- Added API endpoints for managing membership requests in private groups.
+- Added API endpoint for removing members from private groups.
+- Add FEP-5219 `canView` and `canCreate` properties to group actors.
+- Added `image/jxl` to the list of supported media types.
+
+### Changed
+
+- Return `404 Not Found` when trying to edit or delete post authored by another user.
+- Disabled frontend-to-AP redirects for non-public posts.
+- Add details to log message related to deliveries without remote recipients.
+- Don't create post in a remote private group if the author is not a member.
+- Increased the maximum number of items in `affiliations` collection to 100.
+
+### Fixed
+
+- Create group posts only if they are approved via `Announce`.
+- Allow admins in private groups to view posts created by members.
+- Don't remove group participants without admin privileges when reading FEP-1b12 "moderators" collection.
+
+## [6.0.1] - 2026-11-20
+
+### Changed
+
+- Changed MSRV to 1.89.
+
+### Security
+
+- Don't panic when monero-lws returns unexpected HTTP code.
+- Updated actix-http to resolve several security issues.
+
+## [6.0.0] - 2026-11-14
+
+### Changed
+
+- Changed soft MSRV to 1.93.
+- Set minimum migration version to 106.
+- Changed `ap fetch` command to not verify fetched object by default.
+- Changed the default value for `use_context` parameter to `true` in `/api/v1/statuses/{status_id}/load_conversation` API method.
+- Made `client_id` and `client_secret` parameters required when calling `/oauth/token`.
+- Enabled verification of requested OAuth scopes against application scopes.
+
+### Removed
+
+- Removed `blocked_instances` and `allowed_instances` configuration options.
+- Removed `load-replies` command.
+- Removed `/api/v1/statuses/{status_id}/make_permanent` API endpoint.
+- Removed `conversation_tracking` field from `Status` entity.
+- Removed `is_group` field from `Account` entity.
+
+## [5.13.0] - 2026-11-11
+
+### Added
+
+- Added `fts delete` and `fts list` commands ([#265](https://codeberg.org/silverpill/mitra/pulls/265)).
+- Added `emoji steal` alias for `emoji copy` command.
+- Added `invoice`, `monero`, `post`, `prune` and `user` command groups.
+- Added `status` alias for `instance-report` command.
+- Added `/api/v1/groups/{group_id}/followers` API endpoint.
+- Added configuration option for limiting access to public content.
+
+### Changed
+
+- Show "wallet is empty" if `list-active-addresses` command returns no addresses.
+- Hide `check-uris` command from CLI help.
+- Added `create` and `send` commands to `ap` command group.
+- Added `create-system`, `export-posts` and `import-posts` commands to `account` command group.
+- Show command groups in `help` output and hide legacy commands.
+- Leave private group when processing `Move` and when importing followers.
+
+### Deprecated
+
+- Deprecated `/api/v1/statuses/{status_id}/make_permanent` API endpoint (IPFS integration).
+- Deprecated `load-portable-object`, `create-monero-signature`, `verify-monero-signature` and `get-payment-address` commands.
+- Deprecated `get-config` command (replaced with `config get`).
+- Deprecated `update-config` command (replaced with `config set`).
+- Deprecated `add-filter-rule` command (replaced with `filter add`).
+- Deprecated `remove-filter-rule` command (replaced with `filter remove`).
+- Deprecated `list-filter-rules` command (replaced with `filter list`).
+- Deprecated `generate-invite-code` command (replaced with `invite create`).
+- Deprecated `list-invite-codes` command (replaced with `invite list`).
+- Deprecated `create-account` command (replaced with `account create`).
+- Deprecated `create-system-account` command (replaced with `account create-system`).
+- Deprecated `list-accounts` command (replaced with `account list`).
+- Deprecated `set-password` command (replaced with `account password`).
+- Deprecated `set-role` command (replaced with `account role`).
+- Deprecated `revoke-oauth-tokens` command (replaced with `account logout`).
+- Deprecated `import-object` command (replaced with `ap import`).
+- Deprecated `fetch-object` command (replaced with `ap fetch`).
+- Deprecated `webfinger` command (replaced with `ap webfinger`).
+- Deprecated `create-activity` command (replaced with `ap create`).
+- Deprecated `send-activity` command (replaced with `ap send`).
+- Deprecated `delete-user` command (replaced with `account delete` and `user delete`).
+- Deprecated `create-post` command (replaced with `post create`).
+- Deprecated `import-posts` command (replaced with `account import-posts`).
+- Deprecated `export-posts` command (replaced with `account export-posts`).
+- Deprecated `delete-post` command (replaced with `post delete`).
+- Deprecated `add-emoji` command (replaced with `emoji add`).
+- Deprecated `import-emoji` command (replaced with `emoji copy`).
+- Deprecated `delete-emoji` command (replaced with `emoji delete`).
+- Deprecated `delete-extraneous-posts` command (replaced with `prune posts`).
+- Deprecated `prune-reposts` command (replaced with `prune reposts`).
+- Deprecated `delete-unused-attachments` command (replaced with `prune attachments`).
+- Deprecated `delete-empty-profiles` command (replaced with `prune profiles`).
+- Deprecated `list-local-files` command (replaced with `media local`).
+- Deprecated `delete-orphaned-files` command (replaced with `media delete-orphaned`).
+- Deprecated `list-unreachable-actors` command (replaced with `user unreachable`).
+- Deprecated `create-monero-wallet` command (replaced with `monero create`).
+- Deprecated `reopen-invoice` command (replaced with `invoice reopen`).
+- Deprecated `repair-invoice` command (replcaed with `invoice repair`).
+- Deprecated `list-active-addresses` command (replaced with `monero active-addresses`).
+- Deprecated `instance-report` command (replaced with `status`).
+
+### Fixed
+
+- Hide error messages from `rustls_platform_verifier`.
+- Prevent database error on importing followers when current user is in the list.
+
+### Security
+
+- Include query in `(request-target)` value when creating/verifying Cavage HTTP signatures.
+- Require signed `Date`, `(created)` and `(expires)` components when verifying Cavage HTTP signatures.
+
 ## [5.12.1] - 2026-10-31
 
 ### Security

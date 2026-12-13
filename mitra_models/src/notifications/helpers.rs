@@ -7,6 +7,7 @@ use crate::{
     },
     database::{DatabaseClient, DatabaseError},
     conversations::helpers::is_conversation_muted,
+    groups::helpers::get_affiliated_profiles,
     relationships::{
         queries::has_relationship,
         types::RelationshipType,
@@ -283,6 +284,30 @@ pub async fn create_moderation_warning_notification(
         Some(moderation_action_id),
         EventType::ModerationWarning,
     ).await
+}
+
+pub async fn create_group_membership_request_notifications(
+    db_client: &impl DatabaseClient,
+    group_id: Uuid,
+) -> Result<(), DatabaseError> {
+    let affiliated = get_affiliated_profiles(db_client, group_id).await?;
+    let admins = affiliated.into_iter()
+        .filter(|related| related.relationship_type == RelationshipType::GroupAdmin)
+        .filter(|related| related.profile.has_user_account())
+        .map(|related| related.profile.id);
+    for recipient_id in admins {
+        create_notification(
+            db_client,
+            group_id,
+            recipient_id,
+            None,
+            None,
+            None,
+            None,
+            EventType::GroupMembershipRequest,
+        ).await?;
+    };
+    Ok(())
 }
 
 #[cfg(test)]

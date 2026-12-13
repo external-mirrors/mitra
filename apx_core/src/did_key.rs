@@ -72,6 +72,9 @@ impl FromStr for DidKey {
             .map_err(|_| DidParseError)?;
         let (codec, key_data) = Multicodec::decode(&multidata)
             .map_err(|_| DidParseError)?;
+        if !matches!(codec, Multicodec::Ed25519Pub | Multicodec::RsaPub) {
+            return Err(DidParseError);
+        };
         let did_key = Self { codec, key_data };
         Ok(did_key)
     }

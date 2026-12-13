@@ -7,14 +7,16 @@ use k256::{
         SigningKey,
         VerifyingKey,
     },
+    elliptic_curve::common::Generate,
 };
+use rand::{rand_core::UnwrapErr, rngs::SysRng};
 use sha3::{Digest, Keccak256};
 
 pub type EcdsaError = Error;
 
 pub fn generate_ecdsa_key() -> SigningKey {
-    let mut rng = rand::rngs::OsRng;
-    let signing_key = SigningKey::random(&mut rng);
+    let mut rng = UnwrapErr(SysRng);
+    let signing_key = SigningKey::generate_from_rng(&mut rng);
     signing_key
 }
 
@@ -28,7 +30,7 @@ pub fn create_ecdsa_signature(
 ) -> Result<[u8; 65], EcdsaError> {
     let message_hash = prehash(message);
     let (signature, recovery_id) =
-        secret_key.sign_prehash_recoverable(&message_hash)?;
+        secret_key.sign_prehash_recoverable(&message_hash);
     let mut signature_bytes = [0u8; 65];
     signature_bytes[..64].copy_from_slice(signature.to_bytes().as_slice());
     signature_bytes[64] = recovery_id.to_byte();
@@ -65,7 +67,7 @@ mod tests {
             signature,
         ).unwrap();
         assert_eq!(
-            recovered_key.to_encoded_point(true).to_bytes().as_ref(),
+            recovered_key.to_sec1_point(true).to_bytes().as_ref(),
             expected_public_key,
         );
     }

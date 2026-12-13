@@ -14,8 +14,8 @@ use mitra_models::{
 use mitra_services::media::MediaServer;
 
 use crate::{
+    adapters::sync::sync_conversation,
     builders::{
-        add_context_activity::sync_conversation,
         delete_note::{
             prepare_delete_note,
             prepare_delete_group_note,

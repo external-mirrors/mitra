@@ -11,9 +11,9 @@ use actix_web_httpauth::extractors::bearer::BearerAuth;
 use uuid::Uuid;
 
 use mitra_activitypub::{
+    adapters::sync::sync_conversation,
     authority::Authority,
     builders::{
-        add_context_activity::sync_conversation,
         like::prepare_like,
         undo_like::prepare_undo_like,
     },

@@ -6,11 +6,16 @@ use serde_json::{Value as JsonValue};
 use uuid::Uuid;
 
 use mitra_models::{
-    database::DatabaseConnectionPool,
+    database::{get_database_client, DatabaseConnectionPool},
+    groups::helpers::update_affiliations,
     relationships::types::RelationshipType,
 };
 
 use crate::{
+    builders::affiliation::{
+        AFFILIATION_ADMIN,
+        AFFILIATION_MEMBER,
+    },
     errors::HandlerError,
     importers::{
         ActorIdResolver,
@@ -29,8 +34,9 @@ struct Affiliation {
 pub async fn handle_affiliations(
     ap_client: &ApClient,
     db_pool: &DatabaseConnectionPool,
+    group_id: Uuid,
     items: Vec<JsonValue>,
-) -> Result<Vec<(Uuid, RelationshipType)>, HandlerError> {
+) -> Result<(), HandlerError> {
     let mut affiliations = vec![];
     for item in items {
         let affiliation: Affiliation = serde_json::from_value(item)?;
@@ -40,7 +46,8 @@ pub async fn handle_affiliations(
             &affiliation.subject.to_string(),
         ).await?;
         let relationship_type = match affiliation.relationship.as_str() {
-            "admin" => RelationshipType::GroupAdmin,
+            AFFILIATION_ADMIN => RelationshipType::GroupAdmin,
+            AFFILIATION_MEMBER => RelationshipType::GroupMember,
             _ => {
                 // Ignore unknown affiliation types
                 log::warn!(
@@ -52,14 +59,22 @@ pub async fn handle_affiliations(
         };
         affiliations.push((subject.id, relationship_type));
     };
-    Ok(affiliations)
+    let db_client = &mut **get_database_client(db_pool).await?;
+    update_affiliations(
+        db_client,
+        group_id,
+        affiliations,
+        false, // update all affiliations
+    ).await?;
+    Ok(())
 }
 
 pub async fn handle_fep_1b12_moderators(
     ap_client: &ApClient,
     db_pool: &DatabaseConnectionPool,
+    group_id: Uuid,
     items: Vec<CollectionItem>,
-) -> Result<Vec<(Uuid, RelationshipType)>, HandlerError> {
+) -> Result<(), HandlerError> {
     let mut affiliations = vec![];
     for item in items {
         let item_id = match item {
@@ -74,5 +89,12 @@ pub async fn handle_fep_1b12_moderators(
         ).await?;
         affiliations.push((subject.id, RelationshipType::GroupAdmin));
     };
-    Ok(affiliations)
+    let db_client = &mut **get_database_client(db_pool).await?;
+    update_affiliations(
+        db_client,
+        group_id,
+        affiliations,
+        true, // only admins
+    ).await?;
+    Ok(())
 }

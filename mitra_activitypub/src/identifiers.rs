@@ -19,12 +19,14 @@ use mitra_models::{
         DbActorProfile,
         PublicKeyType,
     },
+    relationships::types::FollowRequest,
 };
 use mitra_validators::errors::ValidationError;
 
 use crate::{
     authority::{Authority, AuthorityRoot},
     utils::parse_id_from_db_lenient,
+    vocabulary::FOLLOW,
 };
 
 pub struct IdPath(String);
@@ -105,6 +107,7 @@ pub fn local_actor_key_id(
     let fragment = match key_type {
         PublicKeyType::RsaPkcs1 => "#main-key",
         PublicKeyType::Ed25519 => "#ed25519-key",
+        PublicKeyType::MlDsa44 => "#mldsa44-key",
     };
     format!("{}{}", actor_id, fragment)
 }
@@ -369,6 +372,22 @@ pub fn profile_actor_url(authority: &Authority, profile: &DbActorProfile) -> Str
         None => {
             local_actor_id_unified(authority, profile.id, &profile.username)
         },
+    }
+}
+
+// Returns canonical activity ID
+// NOTE: ignores `has_deprecated_ap_id`
+pub fn group_membership_request_activity_id(
+    authority: &AuthorityRoot,
+    follow_request: &FollowRequest,
+) -> String {
+    match follow_request.activity_id {
+        Some(ref activity_id) => activity_id.to_owned(), // remote source
+        None => local_activity_id_canonical(
+            authority,
+            FOLLOW,
+            follow_request.id,
+        ).to_string(),
     }
 }
 

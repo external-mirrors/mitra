@@ -19,6 +19,10 @@ const MULTICODEC_ED25519_PRIV: u128 = 0x1300;
 const MULTICODEC_RSA_PUB: u128 = 0x1205;
 // RSA private key (rsa-priv)
 const MULTICODEC_RSA_PRIV: u128 = 0x1305;
+// ML-DSA 44 public key; as specified by FIPS 204 (mldsa-44-pub)
+const MULTICODEC_ML_DSA_44_PUB: u128 = 0x1210;
+// ML-DSA 44 private key; expanded key format (2560 bytes) as specified by FIPS 204 (mldsa-44-priv)
+const MULTICODEC_ML_DSA_44_PRIV: u128 = 0x1317;
 
 fn encode(code: u128, data: &[u8]) -> Vec<u8> {
     let mut buf = unsigned_varint::encode::u128_buffer();
@@ -39,6 +43,8 @@ pub enum Multicodec {
     Ed25519Priv,
     RsaPub,
     RsaPriv,
+    MlDsa44Pub,
+    MlDsa44Priv,
 }
 
 impl Multicodec {
@@ -49,6 +55,8 @@ impl Multicodec {
             MULTICODEC_ED25519_PRIV => Self::Ed25519Priv,
             MULTICODEC_RSA_PUB => Self::RsaPub,
             MULTICODEC_RSA_PRIV => Self::RsaPriv,
+            MULTICODEC_ML_DSA_44_PUB => Self::MlDsa44Pub,
+            MULTICODEC_ML_DSA_44_PRIV => Self::MlDsa44Priv,
             _ => return Err(MulticodecError),
         };
         Ok(codec)
@@ -61,6 +69,8 @@ impl Multicodec {
             Self::Ed25519Priv => MULTICODEC_ED25519_PRIV,
             Self::RsaPub => MULTICODEC_RSA_PUB,
             Self::RsaPriv => MULTICODEC_RSA_PRIV,
+            Self::MlDsa44Pub => MULTICODEC_ML_DSA_44_PUB,
+            Self::MlDsa44Priv => MULTICODEC_ML_DSA_44_PRIV,
         }
     }
 

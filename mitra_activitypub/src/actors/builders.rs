@@ -10,6 +10,7 @@ use serde_json::{Value as JsonValue};
 use mitra_config::Instance;
 use mitra_models::{
     accounts::types::ManagedAccount,
+    groups::types::GroupType,
     profiles::types::{
         ActorType,
         DbActor,
@@ -21,7 +22,13 @@ use mitra_services::media::MediaServer;
 
 use crate::{
     authority::{Authority, AuthorityRoot},
-    builders::emoji::{build_emoji, Emoji},
+    builders::{
+        affiliation::{
+            AFFILIATION_NONE,
+            AFFILIATION_MEMBER,
+        },
+        emoji::{build_emoji, Emoji},
+    },
     contexts::{
         Context,
         AP_CONTEXT,
@@ -139,9 +146,17 @@ impl Application {
             name: "RFC-9421 signatures using the Ed25519 algorithm",
             href: "https://datatracker.ietf.org/doc/html/rfc9421#name-eddsa-using-curve-edwards25",
         };
+        let rfc9421_mldsa44 = ApplicationFeature {
+            name: "RFC-9421 signatures using the ml-dsa-44 algorithm",
+            href: "https://c2sp.org/httpsig-pq@v1.0.0#ml-dsa-44",
+        };
         Self {
             object_type: APPLICATION,
-            implements: vec![rfc9421, rfc9421_ed25519],
+            implements: vec![
+                rfc9421,
+                rfc9421_ed25519,
+                rfc9421_mldsa44,
+            ],
         }
     }
 }
@@ -172,10 +187,15 @@ pub struct Actor {
     subscribers: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     featured: Option<String>,
+
     #[serde(skip_serializing_if = "Option::is_none")]
     affiliations: Option<NonCanonicalUri>,
     #[serde(skip_serializing_if = "Option::is_none")]
     attributed_to: Option<NonCanonicalUri>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    can_view: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    can_create: Option<&'static str>,
 
     #[serde(skip_serializing_if = "Vec::is_empty")]
     assertion_method: Vec<Multikey>,
@@ -438,6 +458,18 @@ pub fn build_local_actor(
             .map(|uri| id_builder.build_string_unchecked(uri)),
         affiliations: maybe_affiliations,
         attributed_to: maybe_administrators,
+        can_view: account.profile()
+            .group_type()
+            .map(|group_type| match group_type {
+                GroupType::Public => AFFILIATION_NONE,
+                GroupType::Private => AFFILIATION_MEMBER,
+            }),
+        can_create: account.profile()
+            .group_type()
+            .map(|group_type| match group_type {
+                GroupType::Public => AFFILIATION_NONE,
+                GroupType::Private => AFFILIATION_MEMBER,
+            }),
         assertion_method: verification_methods,
         public_key: maybe_public_key_pem,
         implements: vec![],
@@ -485,6 +517,8 @@ pub fn build_instance_actor(
         featured: None,
         affiliations: None,
         attributed_to: None,
+        can_view: None,
+        can_create: None,
         assertion_method: verification_methods,
         public_key: Some(public_key_pem),
         implements: Application::new().implements,
@@ -575,7 +609,7 @@ mod tests {
                     "id": "https://server.example/users/testuser#main-key",
                     "type": "Multikey",
                     "controller": "https://server.example/users/testuser",
-                    "publicKeyMultibase": "zDrrewXm1cTFaEwruJq4sA7sPhxciancezhnoCxrdvSLs3gQSupJxKA719sQGmG71CkuQdnDxAUpecZ1b7fYQTTrhKA7KbdxWUPRXqs3e",
+                    "publicKeyMultibase": "zP7FcPGbPmVLQ8rZVXjUxJoZUa6JFcex7spSd7jwApB1jQxQJFLqu7shYhHDMhdVzAV7UZd5x8sPEi7Xk4sHCGRRHJTx16AkxM8NovcN4mq7UNVcAd6fDrLtxDjou7SUVQD39LHG6FbyA4Zkwb1K12crRNcLt18r1TMpwghQAKJt8LCTFxyVEKAxNTjMXLjWC9W",
                 },
                 {
                     "id": "https://server.example/users/testuser#ed25519-key",
@@ -587,7 +621,7 @@ mod tests {
             "publicKey": {
                 "id": "https://server.example/users/testuser#main-key",
                 "owner": "https://server.example/users/testuser",
-                "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBAOIh58ZQbo45MuZvv1nMWAzTzN9oghNC\nbxJkFEFD1Y49LEeNHMk6GrPByUz8kn4y8Hf6brb+DVm7ZW4cdhOx1TsCAwEAAQ==\n-----END PUBLIC KEY-----\n",
+                "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC8GBBfi7EX2ToWtjgSb56IC9tB\nz/454lijFKrEtLfy5DFVJFf3nkmNU/LSFxHQK8yyN9NtByUXA+irLJZ1YWUHlZZ7\nmScvs2Ij4SBv8Ux07MQGKv71kodFkH/0WEPl2TjOtxiq6a9pTIowT77w85YXH0ws\nzYkwnIaymo/uryRnKQIDAQAB\n-----END PUBLIC KEY-----\n",
             },
             "generator": {
                 "type": "Application",
@@ -599,6 +633,10 @@ mod tests {
                     {
                         "name": "RFC-9421 signatures using the Ed25519 algorithm",
                         "href": "https://datatracker.ietf.org/doc/html/rfc9421#name-eddsa-using-curve-edwards25",
+                    },
+                    {
+                        "name": "RFC-9421 signatures using the ml-dsa-44 algorithm",
+                        "href": "https://c2sp.org/httpsig-pq@v1.0.0#ml-dsa-44",
                     },
                 ],
             },
@@ -701,7 +739,7 @@ mod tests {
                     "id": "https://server.example/.well-known/apgateway/did:key:z6MkvUie7gDQugJmyDQQPhMCCBfKJo7aGvzQYF2BqvFvdwx6/actors/11fa64ff-b5a3-47bf-b23d-22b360581c3f#main-key",
                     "type": "Multikey",
                     "controller": "https://server.example/.well-known/apgateway/did:key:z6MkvUie7gDQugJmyDQQPhMCCBfKJo7aGvzQYF2BqvFvdwx6/actors/11fa64ff-b5a3-47bf-b23d-22b360581c3f",
-                    "publicKeyMultibase": "zDrrewXm1cTFaEwruJq4sA7sPhxciancezhnoCxrdvSLs3gQSupJxKA719sQGmG71CkuQdnDxAUpecZ1b7fYQTTrhKA7KbdxWUPRXqs3e",
+                    "publicKeyMultibase": "zP7FcPGbPmVLQ8rZVXjUxJoZUa6JFcex7spSd7jwApB1jQxQJFLqu7shYhHDMhdVzAV7UZd5x8sPEi7Xk4sHCGRRHJTx16AkxM8NovcN4mq7UNVcAd6fDrLtxDjou7SUVQD39LHG6FbyA4Zkwb1K12crRNcLt18r1TMpwghQAKJt8LCTFxyVEKAxNTjMXLjWC9W",
                 },
                 {
                     "id": "https://server.example/.well-known/apgateway/did:key:z6MkvUie7gDQugJmyDQQPhMCCBfKJo7aGvzQYF2BqvFvdwx6/actors/11fa64ff-b5a3-47bf-b23d-22b360581c3f#ed25519-key",
@@ -713,7 +751,7 @@ mod tests {
             "publicKey": {
                 "id": "https://server.example/.well-known/apgateway/did:key:z6MkvUie7gDQugJmyDQQPhMCCBfKJo7aGvzQYF2BqvFvdwx6/actors/11fa64ff-b5a3-47bf-b23d-22b360581c3f#main-key",
                 "owner": "https://server.example/.well-known/apgateway/did:key:z6MkvUie7gDQugJmyDQQPhMCCBfKJo7aGvzQYF2BqvFvdwx6/actors/11fa64ff-b5a3-47bf-b23d-22b360581c3f",
-                "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBAOIh58ZQbo45MuZvv1nMWAzTzN9oghNC\nbxJkFEFD1Y49LEeNHMk6GrPByUz8kn4y8Hf6brb+DVm7ZW4cdhOx1TsCAwEAAQ==\n-----END PUBLIC KEY-----\n",
+                "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC8GBBfi7EX2ToWtjgSb56IC9tB\nz/454lijFKrEtLfy5DFVJFf3nkmNU/LSFxHQK8yyN9NtByUXA+irLJZ1YWUHlZZ7\nmScvs2Ij4SBv8Ux07MQGKv71kodFkH/0WEPl2TjOtxiq6a9pTIowT77w85YXH0ws\nzYkwnIaymo/uryRnKQIDAQAB\n-----END PUBLIC KEY-----\n",
             },
             "generator": {
                 "type": "Application",
@@ -725,6 +763,10 @@ mod tests {
                     {
                         "name": "RFC-9421 signatures using the Ed25519 algorithm",
                         "href": "https://datatracker.ietf.org/doc/html/rfc9421#name-eddsa-using-curve-edwards25",
+                    },
+                    {
+                        "name": "RFC-9421 signatures using the ml-dsa-44 algorithm",
+                        "href": "https://c2sp.org/httpsig-pq@v1.0.0#ml-dsa-44",
                     },
                 ],
             },
@@ -782,7 +824,7 @@ mod tests {
                     "id": "https://server.example/actor#main-key",
                     "type": "Multikey",
                     "controller": "https://server.example/actor",
-                    "publicKeyMultibase": "zDrrewXm1cTFaEwruJq4sA7sPhxciancezhnoCxrdvSLs3gQSupJxKA719sQGmG71CkuQdnDxAUpecZ1b7fYQTTrhKA7KbdxWUPRXqs3e",
+                    "publicKeyMultibase": "zP7FcPGbPmVLQ8rZVXjUxJoZUa6JFcex7spSd7jwApB1jQxQJFLqu7shYhHDMhdVzAV7UZd5x8sPEi7Xk4sHCGRRHJTx16AkxM8NovcN4mq7UNVcAd6fDrLtxDjou7SUVQD39LHG6FbyA4Zkwb1K12crRNcLt18r1TMpwghQAKJt8LCTFxyVEKAxNTjMXLjWC9W",
                 },
                 {
                     "id": "https://server.example/actor#ed25519-key",
@@ -794,7 +836,7 @@ mod tests {
             "publicKey": {
                 "id": "https://server.example/actor#main-key",
                 "owner": "https://server.example/actor",
-                "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMFwwDQYJKoZIhvcNAQEBBQADSwAwSAJBAOIh58ZQbo45MuZvv1nMWAzTzN9oghNC\nbxJkFEFD1Y49LEeNHMk6GrPByUz8kn4y8Hf6brb+DVm7ZW4cdhOx1TsCAwEAAQ==\n-----END PUBLIC KEY-----\n",
+                "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC8GBBfi7EX2ToWtjgSb56IC9tB\nz/454lijFKrEtLfy5DFVJFf3nkmNU/LSFxHQK8yyN9NtByUXA+irLJZ1YWUHlZZ7\nmScvs2Ij4SBv8Ux07MQGKv71kodFkH/0WEPl2TjOtxiq6a9pTIowT77w85YXH0ws\nzYkwnIaymo/uryRnKQIDAQAB\n-----END PUBLIC KEY-----\n",
             },
             "implements": [
                 {
@@ -804,6 +846,10 @@ mod tests {
                 {
                     "name": "RFC-9421 signatures using the Ed25519 algorithm",
                     "href": "https://datatracker.ietf.org/doc/html/rfc9421#name-eddsa-using-curve-edwards25",
+                },
+                {
+                    "name": "RFC-9421 signatures using the ml-dsa-44 algorithm",
+                    "href": "https://c2sp.org/httpsig-pq@v1.0.0#ml-dsa-44",
                 },
             ],
             "manuallyApprovesFollowers": false,

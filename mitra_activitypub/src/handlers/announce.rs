@@ -135,6 +135,7 @@ pub async fn handle_announce(
                 db_pool,
                 announce.object,
                 None,
+                None, // no group
             ).await?
         },
     };
@@ -177,7 +178,6 @@ pub async fn handle_announce(
 #[derive(Deserialize)]
 struct GroupAnnounce {
     id: String,
-    #[allow(dead_code)]
     #[serde(deserialize_with = "deserialize_into_object_id")]
     actor: String,
     object: JsonValue,
@@ -189,7 +189,7 @@ async fn handle_fep_1b12_announce(
     db_pool: &DatabaseConnectionPool,
     announce: JsonValue,
 ) -> HandlerResult {
-    let GroupAnnounce { id: announce_id, object: activity, .. } =
+    let GroupAnnounce { id: announce_id, actor, object: activity, .. } =
         serde_json::from_value(announce)?;
     verify_activity_owner(&activity)?;
     let activity_id = get_object_id(&activity)?;
@@ -257,11 +257,18 @@ async fn handle_fep_1b12_announce(
             Ok(maybe_type.map(|_| Descriptor::object(activity_type)))
         },
         CREATE => {
+            // TODO: record pending authorization when processing `Create`
+            // TODO: finalize pending authorization after `Create` is processed
+            let group = ActorIdResolver::default()
+                .include_automated_accounts()
+                .resolve(ap_client, db_pool, &actor)
+                .await?;
             handle_create(
                 config,
                 ap_client,
                 db_pool,
                 activity.clone(),
+                Some(group.id),
                 None, // no sender (spam check will not be performed)
                 true, // authenticated (by embedding or fetched from origin)
             ).await?;

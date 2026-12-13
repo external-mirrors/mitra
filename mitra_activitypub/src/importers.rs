@@ -32,6 +32,7 @@ use serde::{
     de::DeserializeOwned,
 };
 use serde_json::{Value as JsonValue};
+use uuid::Uuid;
 
 use mitra_config::{Config, Instance, Limits, RegistrationType};
 use mitra_models::{
@@ -61,7 +62,6 @@ use mitra_models::{
         DatabaseTypeError,
     },
     filter_rules::types::FilterAction,
-    groups::helpers::update_affiliations,
     notifications::helpers::create_signup_notifications,
     posts::helpers::get_local_post_by_id,
     posts::queries::{
@@ -192,7 +192,7 @@ impl ApClient {
     ) -> Result<Self, DatabaseError> {
         let ap_client = Self {
             instance: config.instance(),
-            filter: FederationFilter::init(config, db_client).await?,
+            filter: FederationFilter::init(db_client).await?,
             limits: config.limits.clone(),
             media_storage: MediaStorage::new(config),
             as_user: None,
@@ -611,6 +611,7 @@ pub(crate) async fn import_post(
     db_pool: &DatabaseConnectionPool,
     object_id: String,
     object_received: Option<AttributedObjectJson>,
+    maybe_announced_by_group_id: Option<Uuid>,
 ) -> Result<PostDetailed, HandlerError> {
     let instance = &ap_client.instance;
     let authority = Authority::from(instance);
@@ -719,11 +720,15 @@ pub(crate) async fn import_post(
     // starting with the root
     objects.reverse();
     for object in objects {
+        let object_id = canonicalize_id(object.id())?;
         let post = create_remote_post(
             ap_client,
             db_pool,
             object,
             &redirects,
+            // Only initial object could be associated with an `Announce`
+            maybe_announced_by_group_id
+                .filter(|_| object_id == initial_object_id),
         ).await?;
         posts.push(post);
     };
@@ -761,6 +766,7 @@ pub async fn import_object(
                 db_pool,
                 object.id().to_owned(),
                 Some(object),
+                None, // no group
             ).await
         },
         Err(other_error) => Err(other_error.into())
@@ -1114,7 +1120,7 @@ pub async fn import_featured(
 }
 
 // https://codeberg.org/silverpill/feps/src/branch/main/f228/fep-f228.md
-pub async fn import_replies(
+pub(crate) async fn import_replies(
     config: &Config,
     db_pool: &DatabaseConnectionPool,
     object_id: &str,
@@ -1187,24 +1193,18 @@ pub async fn import_affiliations(
     let mut context = FetcherContext::from(actor_data);
     let actor_http_uri = context.prepare_object_id(&actor_data.id)?;
     let actor: Actor = ap_client.fetch_object(&actor_http_uri).await?;
-    let affiliations = if let Some(collection_id) = actor.affiliations {
+    if let Some(collection_id) = actor.affiliations {
         let http_uri = context.prepare_object_id(&collection_id.to_string())?;
         let items = fetch_collection_and_items(&ap_client, &http_uri, limit).await?;
-        handle_affiliations(&ap_client, db_pool, items).await?
+        handle_affiliations(&ap_client, db_pool, group.id, items).await?;
     } else if let Some(collection_id) = actor.attributed_to {
         let http_uri = context.prepare_object_id(&collection_id.to_string())?;
         let items = fetch_collection(&ap_client, &http_uri, limit).await?;
-        handle_fep_1b12_moderators(&ap_client, db_pool, items).await?
+        handle_fep_1b12_moderators(&ap_client, db_pool, group.id, items).await?;
     } else {
         log::info!("group has no affiliated actors: {group_actor_id}");
         return Ok(());
     };
-    let db_client = &mut **get_database_client(db_pool).await?;
-    update_affiliations(
-        db_client,
-        group.id,
-        affiliations,
-    ).await?;
     Ok(())
 }
 

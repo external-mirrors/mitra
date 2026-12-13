@@ -51,7 +51,7 @@ Demo instance: https://public.mitra.social/ ([invite-only](https://public.mitra.
 ## Requirements
 
 - PostgreSQL 15+
-- Rust 1.85+ (when building from source)
+- Rust 1.93+ (when building from source)
 - SSL certificates (i.e. `ca-certificates` package).
 
 Minimum system requirements:
@@ -83,7 +83,7 @@ Open configuration file `/etc/mitra/config.yaml` and configure the instance.
 Create admin account:
 
 ```shell
-su mitra -s $SHELL -c "mitra create-account <username> <password> admin"
+su mitra -s $SHELL -c "mitra account create <username> <password> admin"
 ```
 
 Start Mitra:
@@ -124,7 +124,7 @@ Put any static files into the web client directory. Building instructions for `m
 Create admin account:
 
 ```shell
-./mitra create-account <username> <password> admin
+./mitra account create <username> <password> admin
 ```
 
 Start Mitra:
@@ -212,12 +212,6 @@ See [Tor guide](./docs/onion.md) and [I2P guide](./docs/i2p.md).
 - [Monero](./docs/monero.md)
 
 *Subscriptions can be used without enabling Monero integration.*
-
-### IPFS integration (experimental)
-
-See [guide](./docs/ipfs.md).
-
-*IPFS integration is not actively maintained and may be removed in the future.*
 
 ## Administration
 

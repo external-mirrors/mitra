@@ -123,6 +123,7 @@ int_enum_to_sql!(MentionPolicy);
 pub enum PublicKeyType {
     RsaPkcs1,
     Ed25519,
+    MlDsa44,
 }
 
 impl From<&PublicKeyType> for i16 {
@@ -130,6 +131,7 @@ impl From<&PublicKeyType> for i16 {
         match key_type {
             PublicKeyType::RsaPkcs1 => 1,
             PublicKeyType::Ed25519 => 2,
+            PublicKeyType::MlDsa44 => 3,
         }
     }
 }
@@ -141,6 +143,7 @@ impl TryFrom<i16> for PublicKeyType {
         let key_type = match value {
             1 => Self::RsaPkcs1,
             2 => Self::Ed25519,
+            3 => Self::MlDsa44,
             _ => return Err(DatabaseTypeError),
         };
         Ok(key_type)
@@ -817,15 +820,11 @@ impl DbActorProfile {
         check_payment_options(self.payment_options.inner(), origin)?;
         if self.is_local() {
             // Related media must be stored locally
-            if let Some(ref avatar) = self.avatar {
-                if !avatar.is_file() {
-                    return Err(DatabaseTypeError);
-                };
+            if let Some(ref avatar) = self.avatar && !avatar.is_file() {
+                return Err(DatabaseTypeError);
             };
-            if let Some(ref banner) = self.banner {
-                if !banner.is_file() {
-                    return Err(DatabaseTypeError);
-                };
+            if let Some(ref banner) = self.banner && !banner.is_file() {
+                return Err(DatabaseTypeError);
             };
             if !self.emojis.inner().iter().all(|emoji| emoji.image.is_file())
             {

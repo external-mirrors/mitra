@@ -42,6 +42,7 @@ const fn default_web_client_rewrite_index() -> bool { true }
 const fn default_media_proxy_enabled() -> bool { true }
 
 const fn default_instance_staff_public() -> bool { true }
+const fn default_profile_access_limited() -> bool { false }
 
 #[derive(Clone, Deserialize)]
 pub struct Config {
@@ -104,6 +105,8 @@ pub struct Config {
     pub instance_staff_public: bool,
     #[serde(default)]
     pub instance_timeline_public: bool,
+    #[serde(default = "default_profile_access_limited")]
+    pub profile_access_limited: bool,
 
     #[serde(default)]
     pub registration: RegistrationConfig,
@@ -127,9 +130,6 @@ pub struct Config {
     #[serde(default)]
     pub federation: FederationConfig,
 
-    pub blocked_instances: Option<Vec<String>>,
-    pub allowed_instances: Option<Vec<String>>,
-
     pub metrics: Option<Metrics>,
 
     // Blockchain integrations
@@ -137,7 +137,9 @@ pub struct Config {
     blockchains: Vec<BlockchainConfig>,
 
     // IPFS
+    #[deprecated]
     pub ipfs_api_url: Option<String>,
+    #[deprecated]
     pub ipfs_gateway_url: Option<String>,
 
     // Fields that are populated during init phase

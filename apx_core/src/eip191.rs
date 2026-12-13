@@ -22,7 +22,7 @@ fn prepare_eip191_message(message: &[u8]) -> Vec<u8> {
 }
 
 fn ecdsa_public_key_to_address(public_key: &VerifyingKey) -> [u8; 20] {
-    let encoded_point = public_key.to_encoded_point(false);
+    let encoded_point = public_key.to_sec1_point(false);
     let public_key_hash = Keccak256::digest(&encoded_point.as_bytes()[1..]);
     let address = public_key_hash[12..].try_into()
         .expect("address size should be 20 bytes");

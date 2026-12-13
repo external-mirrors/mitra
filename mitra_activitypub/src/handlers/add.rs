@@ -145,6 +145,7 @@ async fn handle_fep_171b_add(
                 ap_client,
                 db_pool,
                 activity,
+                None, // no group
                 None, // no sender (spam check will not be performed)
                 true, // authenticated (FEP-8b32 or fetched from origin)
             ).await?;

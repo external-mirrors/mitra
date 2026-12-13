@@ -1,0 +1,5 @@
+# Sample login.conf file for mitra
+
+mitra:\
+    :tc=daemon:\
+    :setenv=CONFIG_PATH=/etc/mitra/config.yaml:

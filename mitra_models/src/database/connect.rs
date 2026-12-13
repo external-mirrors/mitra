@@ -3,10 +3,12 @@ use std::path::Path;
 use deadpool_postgres::Pool;
 use rustls::{
     client::ClientConfig as TlsClientConfig,
-    Error as RustlsError,
     RootCertStore,
 };
-use rustls_pemfile::certs;
+use rustls_pki_types::{
+    pem::PemObject,
+    CertificateDer,
+};
 use tokio_postgres::{
     config::{Config as DatabaseConfig},
     Client,
@@ -15,11 +17,8 @@ use tokio_postgres_rustls::MakeRustlsConnect;
 
 #[derive(thiserror::Error, Debug)]
 pub enum DatabaseConnectionError {
-    #[error(transparent)]
-    CertificateError(#[from] std::io::Error),
-
-    #[error(transparent)]
-    TlsError(#[from] RustlsError),
+    #[error("certificate error")]
+    CertificateError,
 
     #[error(transparent)]
     PostgresError(#[from] tokio_postgres::Error),
@@ -32,10 +31,14 @@ fn create_tls_connector(
     ca_file_path: &Path,
 ) -> Result<MakeRustlsConnect, DatabaseConnectionError> {
     let mut root_store = RootCertStore::empty();
-    let ca_file = std::fs::File::open(ca_file_path)?;
+    let ca_file = std::fs::File::open(ca_file_path)
+        .map_err(|_| DatabaseConnectionError::CertificateError)?;
     let mut ca_file_reader = std::io::BufReader::new(ca_file);
-    for maybe_item in certs(&mut ca_file_reader) {
-        root_store.add(maybe_item?)?;
+    for maybe_item in CertificateDer::pem_reader_iter(&mut ca_file_reader) {
+        let reader = maybe_item
+            .map_err(|_| DatabaseConnectionError::CertificateError)?;
+        root_store.add(reader)
+            .map_err(|_| DatabaseConnectionError::CertificateError)?;
     };
     let tls_config = TlsClientConfig::builder()
         .with_root_certificates(root_store)

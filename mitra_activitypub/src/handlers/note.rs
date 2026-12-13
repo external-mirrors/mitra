@@ -37,6 +37,7 @@ use mitra_models::{
         DatabaseError,
     },
     filter_rules::types::FilterAction,
+    groups::helpers::can_participate_in_group,
     media::types::MediaInfo,
     polls::types::{PollData, PollResult},
     posts::{
@@ -1002,6 +1003,7 @@ pub async fn create_remote_post(
     db_pool: &DatabaseConnectionPool,
     object: AttributedObjectJson,
     redirects: &HashMap<String, String>,
+    maybe_announced_by_group_id: Option<Uuid>,
 ) -> Result<PostDetailed, HandlerError> {
     let AttributedObjectJson { inner: object, value: object_value } = object;
     let canonical_object_id = canonicalize_id(&object.id)?;
@@ -1087,6 +1089,22 @@ pub async fn create_remote_post(
         {
             Ok(profile) => {
                 if profile.is_group() {
+                    if profile.is_local() {
+                        // Local group: posts are auto-approved
+                    } else {
+                        // Remote group: `Announce` must exist
+                        if maybe_announced_by_group_id != Some(profile.id) {
+                            // TODO: mark as pending authorization
+                            return Err(ValidationError("post is not approved by group").into());
+                        };
+                    };
+                    if !can_participate_in_group(
+                        db_client_await!(db_pool),
+                        author.id,
+                        profile.id,
+                    ).await? {
+                        return Err(ValidationError("actor does not have a permission to create a post").into());
+                    };
                     log::info!("post addressed to group {profile}");
                     Some(profile)
                 } else {

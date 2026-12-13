@@ -81,6 +81,9 @@ pub const AUTHENTICATION_METHOD_PASSWORD: &str = "password";
 pub const AUTHENTICATION_METHOD_EIP4361: &str = "eip4361";
 pub const AUTHENTICATION_METHOD_CAIP122_MONERO: &str = "caip122_monero";
 
+pub const GROUP_TYPE_PUBLIC: &str = "public";
+pub const GROUP_TYPE_PRIVATE: &str = "private";
+
 /// https://docs.joinmastodon.org/entities/field/
 #[derive(Serialize)]
 pub struct AccountField {
@@ -189,7 +192,6 @@ pub struct Account {
     pub locked: bool,
     pub mention_policy: String,
     pub bot: bool,
-    is_group: bool, // not part of Mastodon API
     group_type: Option<&'static str>, // not part of Mastodon API
     discoverable: bool,
     pub identity_proofs: Vec<AccountField>,
@@ -221,8 +223,8 @@ impl Account {
         let maybe_group_type = profile
             .group_type()
             .map(|group_type| match group_type {
-                GroupType::Public => "public",
-                GroupType::Private => "private",
+                GroupType::Public => GROUP_TYPE_PUBLIC,
+                GroupType::Private => GROUP_TYPE_PRIVATE,
             });
 
         let avatar_url = profile.avatar
@@ -323,7 +325,6 @@ impl Account {
             locked: profile.manually_approves_followers,
             mention_policy: mention_policy.to_string(),
             bot: profile.actor_type == ActorType::Automated,
-            is_group: profile.actor_type == ActorType::Group,
             group_type: maybe_group_type,
             discoverable: true,
             identity_proofs,

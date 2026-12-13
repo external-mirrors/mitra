@@ -30,7 +30,7 @@ paths:
             format: uri
         - name: scope
           in: query
-          description: Has no effect (scopes are not supported).
+          description: List of requested OAuth scopes, separated by pluses. Must be a subset of scopes declared during app registration.
           required: true
           schema:
             type: string
@@ -55,6 +55,13 @@ paths:
                     - eip4361
                     - caip122_monero
                   example: authorization_code
+                client_id:
+                  description: The client ID, obtained during app registration.
+                  type: string
+                  format: uuid
+                client_secret:
+                  description: The client secret, obtained during app registration.
+                  type: string
                 code:
                   description: A user authorization code, obtained via GET /oauth/authorize (required if grant type is "authorization_code").
                   type: string
@@ -81,11 +88,13 @@ paths:
                   nullable: true
                   example: null
                 scope:
-                  description: Has no effect (scopes are not supported).
+                  description: When `grant_type` is not `authorization_code`, the list of requested OAuth scopes, separated by spaces. Must be a subset of the scopes requested at the time the application was created.
                   type: string
-                  example: null
+                  example: "read write"
               required:
                 - grant_type
+                - client_id
+                - client_secret
       responses:
         200:
           description: Successful operation
@@ -1203,6 +1212,12 @@ paths:
             schema:
               type: object
               properties:
+                group_type:
+                  description: The type of the group.
+                  type: string
+                  enum:
+                    - public
+                    - private
                 name:
                   description: The name of the group
                   type: string
@@ -1331,6 +1346,160 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Affiliation'
+        404:
+          description: Group not found
+  /api/v1/groups/{group_id}/members/{member_id}:
+    delete:
+      summary: Remove member from the group.
+      security:
+        - tokenAuth: []
+      parameters:
+        - $ref: '#/components/parameters/group_id'
+        - name: member_id
+          in: path
+          description: ID of the group member.
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Successful operation
+        '403':
+          description: User doesn't have a permission to manage this group.
+        '404':
+          description: Group doesn't exist or user is not a member.
+  /api/v1/groups/{group_id}/membership_requests:
+    get:
+      summary: List membership requests.
+      security:
+        - tokenAuth: []
+      parameters:
+        - $ref: '#/components/parameters/group_id'
+        - name: max_id
+          in: query
+          description: Return results with request ID older than this value.
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: limit
+          in: query
+          description: Maximum number of results to return.
+          required: false
+          schema:
+            type: integer
+            default: 40
+      responses:
+        '200':
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                description: Profile list
+                type: array
+                items:
+                  $ref: '#/components/schemas/Account'
+          headers:
+            Link:
+              description: Link to the next page
+              schema:
+                type: string
+                example: '<https://social.example/api/v1/groups/fbdfb032-74cc-4644-9a07-c2263dc31ecc/membership_requests?limit=40&max_id=b82c6e0b-36a6-4224-b5a3-f5d07c09574f>; rel="next"'
+        '400':
+          description: Invalid query parameters.
+        '403':
+          description: User doesn't have a permission to manage this group.
+        '404':
+          description: Group doesn't exist.
+  /api/v1/groups/{group_id}/membership_requests/accept:
+    post:
+      summary: Accept the group membership request.
+      security:
+        - tokenAuth: []
+      parameters:
+        - $ref: '#/components/parameters/group_id'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                member_id:
+                  description: The ID of the requestor.
+                  type: string
+                  format: uuid
+      responses:
+        '204':
+          description: Successful operation
+        '403':
+          description: User doesn't have a permission to manage this group.
+        '404':
+          description: Group doesn't exist or membership request doesn't exist.
+  /api/v1/groups/{group_id}/membership_requests/reject:
+    post:
+      summary: Reject the group membership request.
+      security:
+        - tokenAuth: []
+      parameters:
+        - $ref: '#/components/parameters/group_id'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                member_id:
+                  description: The ID of the requestor.
+                  type: string
+                  format: uuid
+      responses:
+        '204':
+          description: Successful operation
+        '403':
+          description: User doesn't have a permission to manage this group.
+        '404':
+          description: Group doesn't exist or membership request doesn't exist.
+  /api/v1/groups/{group_id}/followers:
+    get:
+      summary: List group followers.
+      security:
+        - tokenAuth: []
+      parameters:
+        - $ref: '#/components/parameters/group_id'
+        - name: max_id
+          in: query
+          description: Return results with relationship ID older than this value.
+          required: false
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          description: Maximum number of results to return.
+          required: false
+          schema:
+            type: integer
+            default: 40
+      responses:
+        200:
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                description: Profile list
+                type: array
+                items:
+                  $ref: '#/components/schemas/Account'
+          headers:
+            Link:
+              description: Link to the next page
+              schema:
+                type: string
+                example: '<https://social.example/api/v1/groups/1/followers?limit=40&max_id=7628164>; rel="next"'
+        403:
+          description: The user is not allowed to view group's follower list.
+        404:
+          description: Group not found
   /api/v1/instance:
     get:
       summary: Information about the instance.
@@ -2342,10 +2511,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Status'
-        403:
-          description: Post does not belong to user.
         404:
-          description: Post not found.
+          description: Post does not exist or does not belong to user.
     delete:
       summary: Delete post
       security:
@@ -2365,10 +2532,8 @@ paths:
                       text:
                         description: Source of the post.
                         type: string
-        403:
-          description: Post does not belong to user
         404:
-          description: Post not found
+          description: Post does not exist or does not belong to user
   /api/v1/statuses/{status_id}/source:
     get:
       summary: Obtain the source properties for a post so that it can be edited.
@@ -2406,10 +2571,8 @@ paths:
                     description: Subject or summary line, below which post content is collapsed until expanded.
                     type: string
                     example: ""
-        403:
-          description: Post does not belong to user
         404:
-          description: Post does not exist.
+          description: Post does not exist or does not belong to user
   /api/v1/statuses/{status_id}/context:
     get:
       summary: View statuses above and below this status in the thread.
@@ -2728,28 +2891,6 @@ paths:
           description: Invalid tracking status.
         404:
           description: Post not found
-  /api/v1/statuses/{status_id}/make_permanent:
-    post:
-      summary: Save post to IPFS
-      security:
-        - tokenAuth: []
-      parameters:
-        - $ref: '#/components/parameters/status_id'
-      responses:
-        200:
-          description: Successful operation
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Status'
-        403:
-          description: Post does not belong to user or is not public
-        404:
-          description: Post not found
-        418:
-          description: IPFS integration is not enabled
-        422:
-          description: Post already saved to IPFS
   /api/v1/statuses/{status_id}/load_conversation:
     post:
       summary: Load replies or full conversation from a remote server.
@@ -2766,6 +2907,7 @@ paths:
                 use_context:
                   description: Try to load full conversation.
                   type: boolean
+                  default: true
       responses:
         204:
           description: Successful operation
@@ -4032,10 +4174,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/BlockchainInfo'
-        ipfs_gateway_url:
-          description: IPFS gateway URL.
-          type: string
-          nullable: true
         pleroma:
           $ref: '#/components/schemas/InstancePleroma'
     InstanceV2:
@@ -4208,10 +4346,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/BlockchainInfo'
-        ipfs_gateway_url:
-          description: IPFS gateway URL.
-          type: string
-          nullable: true
         pleroma:
           $ref: '#/components/schemas/InstancePleroma'
     Invoice:
@@ -4328,6 +4462,7 @@ components:
             - move
             - admin.sign_up
             - moderation_warning
+            - group_membership_request
           example: favourite
         subtype:
           description: The subtype of the event.
@@ -4676,10 +4811,6 @@ components:
               nullable: true
               example: null
             - $ref: '#/components/schemas/Account'
-        ipfs_cid:
-          type: string
-          nullable: true
-          example: 'bafkr...'
         links:
           description: Posts linked to this post.
           type: array

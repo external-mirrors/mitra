@@ -8,6 +8,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- Added support for multikeys encoded using `base-64-url-no-pad` alphabet.
+- Added `verify_json_signature` function.
+- Added `mldsa-44-pub` and `mldsa-44-priv` multicodecs.
+- Added `crypto::ml_dsa` module containing functions for working with ML-DSA keys and signatures.
+- Added support for verification of ML-DSA-44 HTTP signatures.
+- Added support for verification of ML-DSA-44 integrity proofs.
+
+### Changed
+
+- Changed MSRV to 1.89.
+- Changed license from AGPL-3.0 to MIT.
+- Stop requiring `hex` dependency if `eip191` feature is not enabled.
+- Updated `rsa`, `ed25519-dalek`, `k256` and `rand` dependencies.
+- Increased the size of the key produced by `generate_weak_rsa_key` to 1024 bits.
+- Raised minimum `serde_json` version to 1.0.157.
+- **Breaking:** Return `KeySerializationError::Pem` when key of unsupported type is passed to `PublicKey::from_pem`.
+- **Breaking:** Return `JsonSignatureVerificationError::UnsupportedProofType` when cryptosuite is not supported.
+
+### Fixed
+
+- Changed allowed number of redirects in `fetch_object` to 3.
+- Return error if `did:key` encodes secret key or hash.
+
+## [0.28.0] - 2026-11-03
+
+### Added
+
 - Added `deserialize_into_object_id_typed` function.
 - Added `decode_urlsafe_no_pad` function to `base64` module.
 - Added `to_canonical()` method to `NonCanonicalUri` type.

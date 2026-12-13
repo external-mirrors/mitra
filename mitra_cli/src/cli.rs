@@ -24,7 +24,6 @@ use crate::commands::{
         FetchObject,
         ImportObject,
         LoadPortableObject,
-        LoadReplies,
         SendActivity,
         Webfinger,
     },
@@ -47,6 +46,7 @@ use crate::commands::{
     },
     fts::FtsCommand,
     invoice::{
+        InvoiceCommand,
         ReopenInvoice,
         RepairInvoice,
         GetPaymentAddress,
@@ -57,16 +57,24 @@ use crate::commands::{
         MediaCommand,
     },
     monero::{
-        ListActiveAddresses,
         CreateMoneroSignature,
         CreateMoneroWallet,
+        ListActiveAddresses,
+        MoneroCommand,
         VerifyMoneroSignature,
     },
-    post::{CreatePost, DeletePost, ExportPosts, ImportPosts},
+    post::{
+        CreatePost,
+        DeletePost,
+        ExportPosts,
+        ImportPosts,
+        PostCommand,
+    },
     process::Worker,
     profile::{
         DeleteUser,
         ListUnreachableActors,
+        UserCommand,
     },
     report::InstanceReport,
     storage::{
@@ -74,6 +82,7 @@ use crate::commands::{
         DeleteEmptyProfiles,
         DeleteExtraneousPosts,
         DeleteUnusedAttachments,
+        PruneCommand,
         PruneReposts,
     },
 };
@@ -84,73 +93,127 @@ pub enum Command {
     Server,
     #[command(hide = true)]
     Worker(Worker),
+    Status(InstanceReport),
 
-    #[command(subcommand, hide = true)]
+    // Command groups
+    #[command(subcommand)]
     Account(AccountCommand),
-    #[command(subcommand, hide = true)]
+    #[command(subcommand)]
     Ap(ApCommand),
-    #[command(subcommand, hide = true)]
+    #[command(subcommand)]
     Config(ConfigCommand),
-    #[command(subcommand, hide = true)]
+    #[command(subcommand)]
     Emoji(EmojiCommand),
-    #[command(subcommand, hide = true)]
+    #[command(subcommand)]
     Filter(FilterCommand),
-    #[command(subcommand, hide = true)]
+    #[command(subcommand)]
     Fts(FtsCommand),
-    #[command(subcommand, hide = true)]
+    #[command(subcommand)]
     Invite(InviteCommand),
-    #[command(subcommand, hide = true)]
+    #[command(subcommand)]
+    Invoice(InvoiceCommand),
+    #[command(subcommand)]
     Media(MediaCommand),
+    #[command(subcommand)]
+    Monero(MoneroCommand),
+    #[command(subcommand)]
+    Post(PostCommand),
+    #[command(subcommand)]
+    Prune(PruneCommand),
+    #[command(subcommand)]
+    User(UserCommand),
 
-    GetConfig(GetConfig),
-    UpdateConfig(UpdateConfig),
-    AddFilterRule(AddFilterRule),
-    RemoveFilterRule(RemoveFilterRule),
-    ListFilterRules(ListFilterRules),
-    GenerateInviteCode(GenerateInviteCode),
-    ListInviteCodes(ListInviteCodes),
-    #[command(visible_alias = "create-user")]
-    CreateAccount(CreateAccount),
-    CreateSystemAccount(CreateSystemAccount),
-    #[command(visible_alias = "list-users")]
-    ListAccounts(ListAccounts),
-    SetPassword(SetPassword),
-    SetRole(SetRole),
-    RevokeOauthTokens(RevokeOauthTokens),
-    ImportObject(ImportObject),
-    #[command(hide = true, alias = "fetch-replies")]
-    LoadReplies(LoadReplies),
-    FetchObject(FetchObject),
-    Webfinger(Webfinger),
-    LoadPortableObject(LoadPortableObject),
-    CreateActivity(CreateActivity),
-    SendActivity(SendActivity),
-    #[command(visible_alias = "delete-account", alias = "delete-profile")]
-    DeleteUser(DeleteUser),
-    CreatePost(CreatePost),
-    ImportPosts(ImportPosts),
-    ExportPosts(ExportPosts),
-    DeletePost(DeletePost),
-    AddEmoji(AddEmoji),
-    #[command(visible_alias = "steal-emoji")]
-    ImportEmoji(ImportEmoji),
-    DeleteEmoji(DeleteEmoji),
-    DeleteExtraneousPosts(DeleteExtraneousPosts),
-    PruneReposts(PruneReposts),
-    DeleteUnusedAttachments(DeleteUnusedAttachments),
-    DeleteEmptyProfiles(DeleteEmptyProfiles),
-    ListLocalFiles(ListLocalFiles),
-    DeleteOrphanedFiles(DeleteOrphanedFiles),
-    ListUnreachableActors(ListUnreachableActors),
+    // Dev commands (hidden)
+    #[command(hide = true)]
     CheckUris(CheckUris),
+
+    // Deprecated commands (moved to groups)
+    #[command(hide = true)]
+    GetConfig(GetConfig),
+    #[command(hide = true)]
+    UpdateConfig(UpdateConfig),
+    #[command(hide = true)]
+    AddFilterRule(AddFilterRule),
+    #[command(hide = true)]
+    RemoveFilterRule(RemoveFilterRule),
+    #[command(hide = true)]
+    ListFilterRules(ListFilterRules),
+    #[command(hide = true)]
+    GenerateInviteCode(GenerateInviteCode),
+    #[command(hide = true)]
+    ListInviteCodes(ListInviteCodes),
+    #[command(hide = true, visible_alias = "create-user")]
+    CreateAccount(CreateAccount),
+    #[command(hide = true)]
+    CreateSystemAccount(CreateSystemAccount),
+    #[command(hide = true, visible_alias = "list-users")]
+    ListAccounts(ListAccounts),
+    #[command(hide = true)]
+    SetPassword(SetPassword),
+    #[command(hide = true)]
+    SetRole(SetRole),
+    #[command(hide = true)]
+    RevokeOauthTokens(RevokeOauthTokens),
+    #[command(hide = true)]
+    ImportObject(ImportObject),
+    #[command(hide = true)]
+    FetchObject(FetchObject),
+    #[command(hide = true)]
+    Webfinger(Webfinger),
+    #[command(hide = true)]
+    CreateActivity(CreateActivity),
+    #[command(hide = true)]
+    SendActivity(SendActivity),
+    #[command(hide = true, visible_alias = "delete-account", alias = "delete-profile")]
+    DeleteUser(DeleteUser),
+    #[command(hide = true)]
+    CreatePost(CreatePost),
+    #[command(hide = true)]
+    ImportPosts(ImportPosts),
+    #[command(hide = true)]
+    ExportPosts(ExportPosts),
+    #[command(hide = true)]
+    DeletePost(DeletePost),
+    #[command(hide = true)]
+    AddEmoji(AddEmoji),
+    #[command(hide = true, visible_alias = "steal-emoji")]
+    ImportEmoji(ImportEmoji),
+    #[command(hide = true)]
+    DeleteEmoji(DeleteEmoji),
+    #[command(hide = true)]
+    DeleteExtraneousPosts(DeleteExtraneousPosts),
+    #[command(hide = true)]
+    PruneReposts(PruneReposts),
+    #[command(hide = true)]
+    DeleteUnusedAttachments(DeleteUnusedAttachments),
+    #[command(hide = true)]
+    DeleteEmptyProfiles(DeleteEmptyProfiles),
+    #[command(hide = true)]
+    ListLocalFiles(ListLocalFiles),
+    #[command(hide = true)]
+    DeleteOrphanedFiles(DeleteOrphanedFiles),
+    #[command(hide = true)]
+    ListUnreachableActors(ListUnreachableActors),
+    #[command(hide = true)]
     CreateMoneroWallet(CreateMoneroWallet),
-    CreateMoneroSignature(CreateMoneroSignature),
-    VerifyMoneroSignature(VerifyMoneroSignature),
+    #[command(hide = true)]
     ReopenInvoice(ReopenInvoice),
+    #[command(hide = true)]
     RepairInvoice(RepairInvoice),
+    #[command(hide = true)]
     ListActiveAddresses(ListActiveAddresses),
-    GetPaymentAddress(GetPaymentAddress),
+    #[command(hide = true)]
     InstanceReport(InstanceReport),
+
+    // Deprecated commands (no alias in groups)
+    #[command(hide = true)]
+    LoadPortableObject(LoadPortableObject),
+    #[command(hide = true)]
+    CreateMoneroSignature(CreateMoneroSignature),
+    #[command(hide = true)]
+    VerifyMoneroSignature(VerifyMoneroSignature),
+    #[command(hide = true)]
+    GetPaymentAddress(GetPaymentAddress),
 
     /// Generate shell completions
     Completion {

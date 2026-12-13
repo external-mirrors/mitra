@@ -684,6 +684,42 @@ pub(crate) fn post_subqueries() -> String {
     ].join(",")
 }
 
+pub(crate) fn build_conversation_visibility_filter() -> String {
+    format!("
+        (
+            root.author_id = $current_user_id
+            OR EXISTS (
+                SELECT 1 FROM relationship
+                WHERE
+                    source_id = $current_user_id
+                    AND target_id = root.author_id
+                    AND (
+                        root.visibility = {visibility_followers}
+                        AND relationship_type = {relationship_follow}
+                        OR root.visibility = {visibility_subscribers}
+                        AND relationship_type = {relationship_subscription}
+                    )
+            )
+            OR EXISTS (
+                SELECT 1
+                FROM relationship
+                WHERE
+                    root.visibility = {visibility_group}
+                    AND source_id = $current_user_id
+                    AND target_id = root.group_id
+                    AND relationship_type IN ({relationship_member}, {relationship_admin})
+            )
+        )",
+        visibility_followers=i16::from(Visibility::Followers),
+        visibility_subscribers=i16::from(Visibility::Subscribers),
+        visibility_group=i16::from(Visibility::Group),
+        relationship_follow=i16::from(RelationshipType::Follow),
+        relationship_subscription=i16::from(RelationshipType::Subscription),
+        relationship_member=i16::from(RelationshipType::GroupMember),
+        relationship_admin=i16::from(RelationshipType::GroupAdmin),
+    )
+}
+
 pub(crate) fn build_visibility_filter() -> String {
     format!(
         "(
@@ -718,7 +754,7 @@ pub(crate) fn build_visibility_filter() -> String {
                 WHERE
                     source_id = $current_user_id
                     AND target_id = post.group_id
-                    AND relationship_type = {relationship_member}
+                    AND relationship_type IN ({relationship_member}, {relationship_admin})
             )
             OR post.visibility = {visibility_conversation} AND EXISTS (
                 SELECT 1
@@ -726,30 +762,7 @@ pub(crate) fn build_visibility_filter() -> String {
                 JOIN post AS root ON conversation.root_id = root.id
                 WHERE
                     conversation.id = post.conversation_id
-                    AND (
-                        root.author_id = $current_user_id
-                        OR EXISTS (
-                            SELECT 1 FROM relationship
-                            WHERE
-                                source_id = $current_user_id
-                                AND target_id = root.author_id
-                                AND (
-                                    root.visibility = {visibility_followers}
-                                    AND relationship_type = {relationship_follow}
-                                    OR root.visibility = {visibility_subscribers}
-                                    AND relationship_type = {relationship_subscription}
-                                )
-                        )
-                        OR EXISTS (
-                            SELECT 1
-                            FROM relationship
-                            WHERE
-                                root.visibility = {visibility_group}
-                                AND source_id = $current_user_id
-                                AND target_id = root.group_id
-                                AND relationship_type = {relationship_member}
-                        )
-                    )
+                    AND {conversation_visibility_filter}
             )
         )",
         visibility_public=i16::from(Visibility::Public),
@@ -760,6 +773,8 @@ pub(crate) fn build_visibility_filter() -> String {
         relationship_follow=i16::from(RelationshipType::Follow),
         relationship_subscription=i16::from(RelationshipType::Subscription),
         relationship_member=i16::from(RelationshipType::GroupMember),
+        relationship_admin=i16::from(RelationshipType::GroupAdmin),
+        conversation_visibility_filter=build_conversation_visibility_filter(),
     )
 }
 
@@ -1601,6 +1616,7 @@ pub async fn update_repost_count(
     Ok(())
 }
 
+#[deprecated]
 pub async fn set_post_ipfs_cid(
     db_client: &mut impl DatabaseClient,
     post_id: Uuid,
@@ -2066,6 +2082,48 @@ pub async fn create_fts_index_unsafe(
     Ok(())
 }
 
+pub async fn delete_fts_index_unsafe(
+    db_client: &impl DatabaseClient,
+    config_name: &str,
+) -> Result<(), DatabaseError> {
+    // WARNING: config name must be trusted
+    if config_name == PREINSTALLED_FTS_CONFIG {
+        return Err(DatabaseError::type_error());
+    };
+    let index_name = format!("post_content_tsvector_{config_name}_index");
+    let drop_statement = format!("DROP INDEX {index_name}");
+    db_client.execute(&drop_statement, &[]).await?;
+    Ok(())
+}
+
+pub async fn get_fts_indexes(
+    db_client: &impl DatabaseClient,
+) -> Result<Vec<String>, DatabaseError> {
+    let rows = db_client.query(
+        "
+        SELECT indexname
+        FROM pg_indexes
+        WHERE
+            schemaname = 'public'
+            AND tablename = 'post'
+            AND indexname LIKE 'post_content_tsvector_%_index'
+        ORDER BY indexname ASC
+        ",
+        &[],
+    ).await?;
+    let mut configs = Vec::with_capacity(rows.len());
+    for row in rows {
+        let index_name: String = row.try_get("indexname")?;
+        if let Some(config_name) = index_name
+            .strip_prefix("post_content_tsvector_")
+            .and_then(|s| s.strip_suffix("_index"))
+        {
+            configs.push(config_name.to_owned());
+        };
+    };
+    Ok(configs)
+}
+
 pub async fn search_posts(
     db_client: &impl DatabaseClient,
     search_config: &str,
@@ -2205,6 +2263,7 @@ mod tests {
         groups::{
             helpers::join_private_group,
             test_utils::create_test_remote_group,
+            types::GroupType,
         },
         posts::{
             test_utils::{
@@ -2995,7 +3054,7 @@ mod tests {
             "group",
             "groups.example",
             "https://groups.example/123",
-            true,
+            GroupType::Private,
         ).await;
         assert!(group.is_private_group());
         let author = create_test_user(db_client, "author").await;
@@ -3442,7 +3501,21 @@ mod tests {
     async fn test_create_fts_index() {
         let db_client = &create_test_database().await;
         let config_name = "english";
+        assert_eq!(
+            get_fts_indexes(db_client).await.unwrap(),
+            vec![PREINSTALLED_FTS_CONFIG.to_owned()],
+        );
         create_fts_index_unsafe(db_client, config_name).await.unwrap();
+        assert_eq!(
+            get_fts_indexes(db_client).await.unwrap(),
+            vec![config_name.to_owned(), PREINSTALLED_FTS_CONFIG.to_owned()],
+        );
+        delete_fts_index_unsafe(db_client, config_name).await.unwrap();
+        assert_eq!(
+            get_fts_indexes(db_client).await.unwrap(),
+            vec![PREINSTALLED_FTS_CONFIG.to_owned()],
+        );
+        assert!(delete_fts_index_unsafe(db_client, PREINSTALLED_FTS_CONFIG).await.is_err());
     }
 
     #[tokio::test]

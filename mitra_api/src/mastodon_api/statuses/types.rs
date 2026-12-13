@@ -169,13 +169,9 @@ pub struct Status {
     // Custom fields
     title: Option<String>,
     hidden: bool,
-    pub ipfs_cid: Option<String>,
     links: Vec<Status>,
     group: Option<Account>,
     conversation: Option<StatusConversation>,
-
-    // Custom fields: authenticated user
-    conversation_tracking: Option<&'static str>,
 }
 
 pub fn visibility_to_str(visibility: Visibility) -> &'static str {
@@ -345,8 +341,6 @@ impl Status {
             favourited: post.actions.as_ref().is_some_and(|actions| actions.liked),
             reblogged: post.actions.as_ref().is_some_and(|actions| actions.reposted),
             bookmarked: post.actions.as_ref().is_some_and(|actions| actions.bookmarked),
-            conversation_tracking: post.actions.as_ref()
-                .map(|actions| tracking_status_to_str(actions.conversation_tracking_status)),
             pleroma: PleromaData {
                 emoji_reactions,
                 in_reply_to_account_acct: related_posts
@@ -359,7 +353,6 @@ impl Status {
                 quote: maybe_quoted_status,
             },
             hidden: post.actions.is_some_and(|actions| actions.hidden),
-            ipfs_cid: post.ipfs_cid,
             links: links,
             group: maybe_group,
             conversation: maybe_conversation,
@@ -626,9 +619,11 @@ impl ConversationTrackingForm {
     }
 }
 
+const fn default_use_context() -> bool { true }
+
 #[derive(Deserialize)]
 pub struct LoadConversationRequest {
-    #[serde(default)]
+    #[serde(default = "default_use_context")]
     pub use_context: bool,
 }
 

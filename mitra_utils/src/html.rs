@@ -1,7 +1,6 @@
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::iter::FromIterator;
-use std::rc::Rc;
 
 use ammonia::{
     rcdom::{Handle, NodeData, SerializableHandle},
@@ -56,11 +55,13 @@ fn iter_nodes<F>(root: &Handle, func: F) -> ()
     let mut stack = vec![root.clone()];
     while let Some(node) = stack.pop() {
         func(&node);
-        stack.extend(node.children.borrow_mut().clone().into_iter().rev());
+        stack.extend(node.walk_children_rev());
     };
 }
 
 mod dom {
+    use std::rc::Rc;
+
     use ammonia::rcdom::{Handle, Node, NodeData};
     use html5ever::{
         ns,
@@ -81,40 +82,59 @@ mod dom {
         let node_data = NodeData::Text { contents };
         Node::new(node_data)
     }
+
+    // An exact copy of private function `ammonia::rcdom::append`
+    pub fn append(new_parent: &Handle, child: Handle) {
+        let previous_parent = child.parent.replace(Some(Rc::downgrade(new_parent)));
+        // Invariant: child cannot have existing parent
+        assert!(previous_parent.is_none());
+
+        assert!(child.prev_sibling.replace(None).is_none());
+        assert!(child.next_sibling.replace(None).is_none());
+
+        let old_last_child = new_parent.last_child.replace(None);
+        if let Some(old_last_child) = old_last_child {
+            let old_last_childs_next_sibling = old_last_child.next_sibling.replace(Some(child.clone()));
+            assert!(old_last_childs_next_sibling.is_none());
+            let old_prev_sibling = child.prev_sibling.replace(Some(old_last_child));
+            assert!(old_prev_sibling.is_none());
+        } else {
+            let old_first_child = new_parent.first_child.replace(Some(child.clone()));
+            assert!(old_first_child.is_none());
+        }
+        let old_last_child = new_parent.last_child.replace(Some(child));
+        assert!(old_last_child.is_none());
+    }
 }
 
 /// Replaces all <img> tags with links
 fn replace_images(root: &Handle) -> () {
     iter_nodes(root, |node| {
-        if let NodeData::Element { name, attrs, .. } = &node.data {
-            if &*name.local == "img" {
-                let maybe_parent = node.parent
-                    .take()
-                    .and_then(|weak| weak.upgrade());
-                if let Some(parent) = maybe_parent {
-                    // Get index of current element
-                    let maybe_index = parent
-                        .children
-                        .borrow()
-                        .iter()
-                        .enumerate()
-                        .find(|&(_, child)| Rc::ptr_eq(child, node))
-                        .map(|(index, _)| index);
-                    if let Some(index) = maybe_index {
-                        // Remove <img> element
-                        parent.children.borrow_mut().remove(index);
-                        node.parent.set(None);
-                        let image_src = attrs.borrow().iter()
-                            .find(|attr| &*attr.name.local == "src")
-                            .map(|attr| attr.value.to_string())
-                            .unwrap_or("image".to_string());
-                        // Adding only a text node because with <a>
-                        // wrapper it gets lost and a warning is logged:
-                        // `node with weird namespace Atom('' type=static)`
-                        let text_node = dom::create_text(&image_src);
-                        text_node.parent.set(Some(Rc::downgrade(&parent)));
-                        parent.children.borrow_mut().insert(index, text_node);
-                    };
+        let has_images = node.walk_children().any(|child| {
+            match &child.data {
+                NodeData::Element { name, .. } => &*name.local == "img",
+                _ => false,
+            }
+        });
+        if has_images {
+            let mut children = vec![];
+            node.drain_children(&mut children);
+            for child in children {
+                if let NodeData::Element { name, attrs, .. } = &child.data
+                    && &*name.local == "img"
+                {
+                    // Replace <img> element
+                    let image_src = attrs.borrow().iter()
+                        .find(|attr| &*attr.name.local == "src")
+                        .map(|attr| attr.value.to_string())
+                        .unwrap_or("image".to_string());
+                    // Adding only a text node because with <a>
+                    // wrapper it gets lost and a warning is logged:
+                    // `node with weird namespace Atom('' type=static)`
+                    let text_node = dom::create_text(&image_src);
+                    dom::append(node, text_node);
+                } else {
+                    dom::append(node, child);
                 };
             };
         };

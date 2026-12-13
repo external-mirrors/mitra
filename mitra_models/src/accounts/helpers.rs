@@ -33,6 +33,7 @@ pub async fn create_anonymous_account(
         bio: None,
         bio_source: None,
         emojis: vec![],
+        manually_approves_followers: false,
         account_type: AutomatedAccountType::Anonymous,
         rsa_secret_key,
         ed25519_secret_key,

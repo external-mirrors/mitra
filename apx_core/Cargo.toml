@@ -1,8 +1,8 @@
 [package]
 name = "apx_core"
 description = "APx core primitives"
-version = "0.27.1-dev"
-license.workspace = true
+version = "0.28.1-dev"
+license = "MIT"
 repository = "https://codeberg.org/silverpill/mitra/src/branch/main/apx_core"
 
 edition.workspace = true
@@ -20,16 +20,16 @@ bs58 = "0.5.1"
 # Used for working with dates
 chrono = { version = "0.4.34", default-features = false, features = ["std", "serde", "clock"] }
 # Used for working with EdDSA signatures
-ed25519-dalek = { version = "2.0.0", features = ["pem", "pkcs8", "rand_core"] }
+ed25519-dalek = { version = "3.0.0", features = ["pem", "pkcs8", "rand_core"] }
 # Used to parse URI query parameters
 form_urlencoded = "1.2.2"
 # Used to work with hexadecimal strings
-hex = "0.4.3"
+hex = { version = "0.4.3", optional = true }
 # Used for verifying HTTP signatures
 http_0_2 = { package = "http", version = "0.2.9" }
 http = "1.1.0"
 # Used for working with IDNs
-idna = "1.0.3"
+idna = "1.1.0"
 # Order-preserving hashmap
 indexmap = "2.7.0"
 # Used to guess media type of a file
@@ -37,27 +37,31 @@ infer = "0.19.0"
 # Used for working with URIs
 iri-string = { version = "0.7.14", features = ["serde"] }
 # Used for working with ECDSA signatures
-k256 = { version = "0.13.0", default-features = false, features = ["std", "ecdsa"] }
-  # https://github.com/RustCrypto/traits/issues/2036
-  generic-array = "=0.14.7"
+k256 = { version = "0.14.0", default-features = false, features = ["std", "ecdsa"] }
+# Used for working with ML-DSA signatures
+ml-dsa = { version = "0.1.2", features = ["pkcs8"] }
+  # `pkcs8/pem` feature is not enabled by default
+  pkcs8 = { version = "0.11", features = ["pem"] }
 # Used to generate random numbers
-rand = "0.8.4"
+rand = "0.10.0"
 # Used for working with regular expressions
 regex = "1.10.6"
 # Used for working with RSA keys
-rsa = "0.9.9"
+rsa = { version = "0.10.0", features = ["pkcs1v15"] }
 pem = "3.0.4"
 # Used for serialization/deserialization
 serde = { version = "1.0.186", features = ["derive"] }
-serde_json = "1.0.120"
+serde_json = "1.0.157"
 # Used to create JCS representations
 serde_json_canonicalizer = "0.3.1"
 # Used to parse Structured Field Values
 sfv = "0.11.0"
 # Used to calculate SHA2 hashes
-sha2 = { version = "0.10.6", features = ["oid"] }
+sha2 = { version = "0.11.0", features = ["oid"] }
 # Used to calculate keccak-256 hashes
-sha3 = "0.10.6"
+sha3 = "0.11.0"
+# Used to decode PEM strings
+spki = "0.8.1"
 # Used for creating error types
 thiserror = "2.0"
 # Used for multicodec implementation
@@ -68,7 +72,7 @@ percent-encoding = "2.3.1"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 # https://docs.rs/getrandom/#webassembly-support
-getrandom =  { version = "0.2", features = ["js"] }
+getrandom = { version = "0.4", features = ["wasm_js"] }
 
 # No other way to enable feature for a specific target
 # https://github.com/rust-lang/cargo/issues/1197
@@ -77,12 +81,12 @@ chrono = { version = "0.4.34", default-features = false, features = ["std", "ser
 [features]
 caip = []
 did-pkh = ["caip"]
-eip191 = ["did-pkh"]
+eip191 = ["did-pkh", "hex"]
 minisign = ["blake2"]
 
 experiments = ["caip", "did-pkh", "eip191", "minisign"]
 
-test-utils = ["rand/small_rng"]
+test-utils = []
 
 [lints]
 workspace = true

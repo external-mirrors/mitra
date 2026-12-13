@@ -138,6 +138,7 @@ impl Notification {
             EventType::Move => "move",
             EventType::SignUp => "admin.sign_up",
             EventType::ModerationWarning => "moderation_warning",
+            EventType::GroupMembershipRequest => "group_membership_request",
         };
         let maybe_moderation_warning = notification.moderation_action
             .map(AccountWarning::from_db);

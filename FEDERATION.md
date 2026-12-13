@@ -82,6 +82,8 @@ Activities are implemented in way that is compatible with Pleroma, Mastodon and 
 
 Objects with type other than `Note` are converted and stored in the same way as `Note` objects.
 
+Objects are serialized and parsed as JSON. Compatibility with JSON-LD consumers is not guaranteed.
+
 ### Notable differences
 
 - No shared inbox.

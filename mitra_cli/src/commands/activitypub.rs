@@ -39,7 +39,6 @@ use mitra_activitypub::{
         import_actor,
         import_collection,
         import_object,
-        import_replies,
         ApClient,
         CollectionItemType,
         CollectionOrder,
@@ -177,34 +176,7 @@ impl ImportObject {
     }
 }
 
-/// Load replies from 'replies' or 'context' collection
-#[derive(Parser)]
-pub struct LoadReplies {
-    object_id: String,
-    #[arg(long, default_value_t = 20)]
-    limit: usize,
-    #[arg(long)]
-    use_context: bool,
-}
-
-impl LoadReplies {
-    pub async fn execute(
-        self,
-        config: &Config,
-        db_pool: &DatabaseConnectionPool,
-    ) -> Result<(), Error> {
-        import_replies(
-            config,
-            db_pool,
-            &self.object_id,
-            self.use_context,
-            self.limit,
-        ).await?;
-        Ok(())
-    }
-}
-
-/// Fetch object as local actor, verify and print it to stdout
+/// Fetch object as local actor and print it to stdout
 #[derive(Parser)]
 pub struct FetchObject {
     object_id: String,
@@ -215,8 +187,9 @@ pub struct FetchObject {
     /// Set custom `User-Agent` header
     #[arg(long)]
     user_agent: Option<String>,
+    /// Verify Content-Type and origin after fetching?
     #[arg(long)]
-    skip_verification: bool,
+    verify: bool,
     /// Verify FEP-8b32 proof after fetching?
     #[arg(long)]
     verify_proof: bool,
@@ -252,14 +225,13 @@ impl FetchObject {
         let mut context = FetcherContext::from(gateways);
         let object_id = context.prepare_object_id(&self.object_id)?;
         let options = FetchObjectOptions {
-            skip_content_type_verification: self.skip_verification,
+            skip_content_type_verification: !self.verify,
         };
         let object = ap_client.fetch_object_raw(
             &object_id,
             options,
         ).await?;
-        // TODO: don't verify by default
-        if !self.skip_verification {
+        if self.verify {
             if self.verify_proof {
                 // Verifies integrity proofs on all objects
                 verify_signed_fetched_object(
@@ -551,6 +523,10 @@ pub enum ApCommand {
     Import(ImportObject),
     Fetch(FetchObject),
     Webfinger(Webfinger),
+    #[command(hide = true)]
+    Create(CreateActivity),
+    #[command(hide = true)]
+    Send(SendActivity),
     Outbox(ShowOutbox)
 }
 
@@ -564,6 +540,8 @@ impl ApCommand {
             Self::Import(command) => command.execute(config, db_pool).await,
             Self::Fetch(command) => command.execute(config, db_pool).await,
             Self::Webfinger(command) => command.execute(config, db_pool).await,
+            Self::Create(command) => command.execute(config, db_pool).await,
+            Self::Send(command) => command.execute(config, db_pool).await,
             Self::Outbox(command) => command.execute(config, db_pool).await,
         }
     }

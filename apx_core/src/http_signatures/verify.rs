@@ -19,6 +19,7 @@ use crate::{
     crypto::{
         common::PublicKey,
         eddsa::verify_eddsa_signature,
+        ml_dsa::verify_mldsa44_signature,
         rsa::verify_rsa_sha256_signature,
     },
     http_digest::{
@@ -475,6 +476,13 @@ pub fn verify_http_signature(
         PublicKey::Rsa(rsa_key) => {
             verify_rsa_sha256_signature(
                 rsa_key,
+                signature_data.base.as_bytes(),
+                &signature_data.signature,
+            ).is_ok()
+        },
+        PublicKey::MlDsa44(public_key) => {
+            verify_mldsa44_signature(
+                public_key,
                 signature_data.base.as_bytes(),
                 &signature_data.signature,
             ).is_ok()
