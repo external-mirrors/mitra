@@ -76,6 +76,7 @@ extend-ignore-re = [
   "uTS[\\w-]+",
 ]
 extend-ignore-identifiers-re = [
+  "childs",
   "^inport$",
   # OAuth tokens
   "^Vx88sC",
