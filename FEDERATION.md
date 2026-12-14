@@ -108,6 +108,12 @@ The implementation of followers-only and subscribers-only conversations is based
 
 This means the audience is copied from the parent post when a reply is created. Scope widening is not allowed and incomplete conversations are not displayed.
 
+## HTTP signatures
+
+Outgoing requests are signed according to [Draft-Cavage](https://datatracker.ietf.org/doc/html/draft-cavage-http-signatures) using an RSA key.
+
+For incoming requests, Draft-Cavage and RFC-9421 are supported, and well as EdDSA and ML-DSA-44 algorithms.
+
 ## Object integrity proofs
 
 All outgoing activities are signed with actor's key in accordance with [FEP-8b32](https://codeberg.org/silverpill/feps/src/branch/main/8b32/fep-8b32.md) document.
@@ -149,6 +155,10 @@ https://www.w3.org/TR/vc-di-eddsa/#eddsa-jcs-2022
 #### jcs-eddsa-2022
 
 A variant of [eddsa-jcs-2022](https://www.w3.org/TR/vc-di-eddsa/#eddsa-jcs-2022) cryptosuite without context injection.
+
+#### mldsa44-jcs-2024
+
+https://www.w3.org/TR/vc-di-quantum-resistant-1.0/#cryptosuite-mldsa44-jcs-2024
 
 ## Quotes
 
