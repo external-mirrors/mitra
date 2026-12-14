@@ -93,28 +93,13 @@ Objects are serialized and parsed as JSON. Compatibility with JSON-LD consumers 
 - Replies to followers-only posts [inherit](#conversations) the audience from their parents.
 - [`summary`](https://www.w3.org/TR/activitystreams-vocabulary/#dfn-summary) is displayed as summary and not used as a "content warning".
 
-## HTML
-
-Most ["safe"](https://docs.rs/ammonia/latest/ammonia/struct.Builder.html#defaults) HTML tags are allowed, one exception is `<img>` tags which are transformed into links.
-
-Microsyntaxes:
-
-- Hashtags should have `rel="tag"` attribute or `.hashtag` class.
-- Mentions should have `.mention` class.
-
-## Conversations
-
-The implementation of followers-only and subscribers-only conversations is based on [FEP-171b: Conversation Containers](https://codeberg.org/fediverse/fep/src/branch/main/fep/171b/fep-171b.md).
-
-This means the audience is copied from the parent post when a reply is created. Scope widening is not allowed and incomplete conversations are not displayed.
-
-## HTTP signatures
+### HTTP signatures
 
 Outgoing requests are signed according to [Draft-Cavage](https://datatracker.ietf.org/doc/html/draft-cavage-http-signatures) using an RSA key.
 
 For incoming requests, Draft-Cavage and RFC-9421 are supported, and well as EdDSA and ML-DSA-44 algorithms.
 
-## Object integrity proofs
+### Object integrity proofs
 
 All outgoing activities are signed with actor's key in accordance with [FEP-8b32](https://codeberg.org/silverpill/feps/src/branch/main/8b32/fep-8b32.md) document.
 
@@ -146,21 +131,27 @@ Example:
 }
 ```
 
-### Supported proof suites
+#### Supported proof suites
 
-#### eddsa-jcs-2022
+##### eddsa-jcs-2022
 
 https://www.w3.org/TR/vc-di-eddsa/#eddsa-jcs-2022
 
-#### jcs-eddsa-2022
+##### jcs-eddsa-2022
 
 A variant of [eddsa-jcs-2022](https://www.w3.org/TR/vc-di-eddsa/#eddsa-jcs-2022) cryptosuite without context injection.
 
-#### mldsa44-jcs-2024
+##### mldsa44-jcs-2024
 
 https://www.w3.org/TR/vc-di-quantum-resistant-1.0/#cryptosuite-mldsa44-jcs-2024
 
-## Quotes
+### Conversations
+
+The implementation of followers-only and subscribers-only conversations is based on [FEP-171b: Conversation Containers](https://codeberg.org/fediverse/fep/src/branch/main/fep/171b/fep-171b.md).
+
+This means the audience is copied from the parent post when a reply is created. Scope widening is not allowed and incomplete conversations are not displayed.
+
+### Quotes
 
 Supported representations:
 
@@ -168,7 +159,7 @@ Supported representations:
 - `quote` property.
 - FEP-e232 object links with relation type `https://misskey-hub.net/ns#_misskey_quote`.
 
-## Identity proofs
+### Identity proofs
 
 Supported proof types:
 
@@ -176,9 +167,9 @@ Supported proof types:
 - `MitraJcsEip191Signature2022`: EIP-191 (Ethereum personal signatures)
 - `MitraJcsEd25519Signature2022`: [Minisign](https://jedisct1.github.io/minisign/) (pre-hashed)
 
-## Account migrations
+### Account migrations
 
-### FEP-7628 (pull mode)
+#### FEP-7628 (pull mode)
 
 After registering an account its owner can upload the list of followers and start the migration process. The server then sends `Move` activity to each follower:
 
@@ -200,20 +191,15 @@ After registering an account its owner can upload the list of followers and star
 
 Where `object` is an ID of old account and `target` is an ID of new account. Actors identified by `object` and `target` properties must have at least one FEP-c390 identity in common to be considered aliases. Upon receipt of such activity, actors that follow `object` should un-follow it and follow `target` instead.
 
-<a name="fep-ae97-c2s-api"></a>
-## FEP-ae97 C2S API
+### Subscriptions
 
-The `X-Invite-Code` HTTP header is required for registration of portable actors.
-
-## Subscriptions
-
-### Subscriber-only posts
+#### Subscriber-only posts
 
 Local actors have `subscribers` property which points to the collection of actor's paid subscribers.
 
 Subscriber-only posts are addressed to this collection. They are also addressed to each subscriber individually, and therefore could be processed by other Fediverse services as direct messages with multiple recipients.
 
-### Payments
+#### Payments
 
 Cross-instance payments are implemented according to [FEP-0837](https://codeberg.org/silverpill/feps/src/branch/main/0837/fep-0837.md) specification.
 
@@ -223,13 +209,13 @@ Subscription duration is specified in seconds. [CAIP-19](https://chainagnostic.o
 
 Agreements contain a FEP-0ea0 payment link pointing to [CAIP-10](https://chainagnostic.org/CAIPs/caip-10) account ID.
 
-### Payment status
+#### Payment status
 
 When a server receives a payment, it publishes an `Update(Agreement)` activity.
 
 The `Agreement` object will have a `preview` property. The value of this property is an anonymous `Note` with a `name` indicating the current status of the invoice (e.g. `Paid`).
 
-### Subscription events
+#### Subscription events
 
 The `Add` activity is used to notify subscribers about their status (e.g. after successful subscription payment). Upon receipt of this activity, the receiving server should add the actor specified in the `object` property to sender's `subscribers` collection (specified in the `target` property):
 
@@ -273,6 +259,20 @@ The `Remove` activity is used to notify subscribers about expired subscriptions.
   "type": "Remove"
 }
 ```
+
+<a name="fep-ae97-c2s-api"></a>
+## FEP-ae97 C2S API
+
+The `X-Invite-Code` HTTP header is required for registration of portable actors.
+
+## HTML
+
+Most ["safe"](https://docs.rs/ammonia/latest/ammonia/struct.Builder.html#defaults) HTML tags are allowed, one exception is `<img>` tags which are transformed into links.
+
+Microsyntaxes:
+
+- Hashtags should have `rel="tag"` attribute or `.hashtag` class.
+- Mentions should have `.mention` class.
 
 ## Limits
 
