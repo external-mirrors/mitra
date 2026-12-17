@@ -337,7 +337,7 @@ pub(super) async fn deliver_activity_worker(
                         instance.federation.deliverer_log_response_length,
                     );
                     log::info!(
-                        "response from {}: [{}] {}",
+                        "delivered activity to {}: [{}] {}",
                         recipient.inbox,
                         response.status.as_str(),
                         response_text,
