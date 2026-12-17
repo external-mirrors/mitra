@@ -316,64 +316,10 @@ impl OutgoingActivityJobData {
             &canonical_activity_id,
             &self.activity,
         ).await?;
-        #[cfg(feature = "mini")]
-        {
-            use apx_sdk::{
-                core::{
-                    did_key::DidKey,
-                    url::canonical::CanonicalUri,
-                },
-                utils::CoreType,
-            };
-            use crate::{
-                identifiers::LocalActorCollection,
-                importers::get_managed_account_by_actor_id,
-                ownership::get_owner,
-            };
-            let actor_id = get_owner(&self.activity, CoreType::Activity)
-                .map_err(|_| DatabaseTypeError)?;
-            let canonical_actor_id = canonicalize_id(&actor_id)
-                .map_err(|_| DatabaseTypeError)?;
-            // The authority is known because it is a local actor
-            let authority = {
-                let CanonicalUri::Ap(ref ap_actor_id) = canonical_actor_id else {
-                    unreachable!();
-                };
-                let authority_public_key = ap_actor_id
-                    .authority()
-                    .to_string()
-                    .parse::<DidKey>()
-                    .expect("did:key should be valid")
-                    .try_ed25519_key()
-                    .expect("did:key should be valid");
-                Authority::public_key(authority_public_key)
-            };
-            match get_managed_account_by_actor_id(
-                db_client,
-                &authority,
-                &canonical_actor_id,
-            ).await {
-                Ok(sender) => {
-                    let canonical_outbox =
-                        LocalActorCollection::Outbox.of(&canonical_actor_id.to_string());
-                    add_object_to_collection(
-                        db_client,
-                        sender.id(),
-                        &canonical_outbox,
-                        &canonical_activity_id.to_string(),
-                    ).await?;
-                },
-                Err(DatabaseError::NotFound(_)) => {
-                    // Delete(Actor) activity
-                    log::warn!("outbox doesn't exist");
-                },
-                Err(other_error) => return Err(other_error),
-            };
-        };
         Ok(canonical_activity_id)
     }
 
-    async fn add_activity_to_outbox(
+    pub async fn add_activity_to_outbox(
         &self,
         authority: &Authority,
         db_client: &impl DatabaseClient,
