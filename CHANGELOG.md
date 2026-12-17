@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Added support for verification of ML-DSA-44 HTTP signatures and integrity proofs.
 
+### Changed
+
+- Return `400 Bad Request` if object of `Undo` submitted to outbox is not found in cache.
+
 ### Fixed
 
 - Announce private group activities to group followers.

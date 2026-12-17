@@ -20,7 +20,10 @@ use mitra_config::Instance;
 use mitra_models::{
     accounts::types::{NomadicAccountDetailed, User},
     activitypub::queries::get_object,
-    database::DatabaseClient,
+    database::{
+        DatabaseClient,
+        DatabaseError,
+    },
 };
 use mitra_validators::errors::ValidationError;
 
@@ -175,10 +178,12 @@ pub fn verify_embedded_ownership(
     Ok(())
 }
 
+// FEP-fe34: generalized permission check (best-effort)
 pub async fn verify_permissions(
     db_client: &impl DatabaseClient,
     object: &JsonValue,
 ) -> Result<(), HandlerError> {
+    const NOT_AUTHORIZED: &str = "actor is not authorized to perform action";
     let objects = find_objects(object);
     if objects.len() > 20 {
         return Err(ValidationError("too many embedded objects").into());
@@ -198,12 +203,18 @@ pub async fn verify_permissions(
         let object_id = object_to_id(object)
             .map_err(|_| ValidationError("unexpected activity structure"))?;
         let canonical_object_id = canonicalize_id(&object_id)?;
-        let object = get_object(db_client, &canonical_object_id).await?;
+        let object = match get_object(db_client, &canonical_object_id).await {
+            Ok(object) => object,
+            Err(DatabaseError::NotFound(_)) => {
+                // Reject activity if object is not known
+                // (deleted? never stored because it was invalid?)
+                return Err(ValidationError(NOT_AUTHORIZED).into());
+            },
+            Err(other_error) => return Err(other_error.into()),
+        };
         let object_owner = get_owner(&object, get_core_type(&object))?;
         if !is_same_id(&activity_owner, &object_owner)? {
-            return Err(ValidationError(
-                "actor is not authorized to perform action"
-            ).into());
+            return Err(ValidationError(NOT_AUTHORIZED).into());
         };
     };
     Ok(())
