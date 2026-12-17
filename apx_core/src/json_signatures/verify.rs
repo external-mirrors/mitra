@@ -183,7 +183,7 @@ pub fn get_json_signature(
     };
     let verification_method = VerificationMethod::parse(&proof_config.verification_method)
         .map_err(VerificationError::InvalidProof)?;
-    let signature = Multibase::Base58Btc.decode_exact(&proof_value)?;
+    let (_encoding, signature) = Multibase::decode(&proof_value)?;
     let signature_data = JsonSignatureData {
         proof_type,
         verification_method,

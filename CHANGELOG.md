@@ -18,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Improved logging of activity forwarding.
 - Deprecated language codes are read from the database as "und".
 - Sort invite codes in `invite list` output in reverse chronological order.
+- Allowed `proofValue` to be encoded using `base-64-url-no-pad` alphabet.
 
 ### Fixed
 
