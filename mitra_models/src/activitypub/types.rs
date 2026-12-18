@@ -11,5 +11,5 @@ pub struct ActivityPubObject {
     pub object_data: JsonValue,
     profile_id: Option<Uuid>,
     post_id: Option<Uuid>,
-    created_at: DateTime<Utc>,
+    pub created_at: DateTime<Utc>,
 }
