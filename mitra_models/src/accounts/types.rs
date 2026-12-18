@@ -166,7 +166,7 @@ impl<'de> Deserialize<'de> for DbLanguage {
         where D: Deserializer<'de>
     {
         let language_code = String::deserialize(deserializer)?;
-        Self::from_str(&language_code).map_err(DeserializerError::custom)
+        Ok(Self::from_str(&language_code))
     }
 }
 

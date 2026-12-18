@@ -44,10 +44,12 @@ impl DbLanguage {
         self.0
     }
 
-    pub(crate) fn from_str(code: &str) -> Result<Self, DatabaseTypeError> {
+    pub(crate) fn from_str(code: &str) -> Self {
+        // Some languages may be removed from the `Language` enum.
+        // Return "undefined" in this case.
         let language = Language::from_639_3(code)
-            .ok_or(DatabaseTypeError)?;
-        Ok(Self::new(language))
+            .unwrap_or(Language::default());
+        Self::new(language)
     }
 
     pub(crate) fn to_str(&self) -> &'static str {
@@ -61,7 +63,7 @@ impl<'a> FromSql<'a> for DbLanguage {
         raw: &'a [u8],
     ) -> Result<Self, Box<dyn std::error::Error + Sync + Send>> {
         let language_code = text_from_sql(raw)?;
-        let language = Self::from_str(language_code)?;
+        let language = Self::from_str(language_code);
         Ok(language)
     }
 
@@ -712,6 +714,21 @@ pub struct PostUpdateData {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_language_parse_english() {
+        let db_value = "eng";
+        let language = DbLanguage::from_str(db_value);
+        assert_eq!(language.inner(), Language::Eng);
+        assert_eq!(language.to_str(), db_value);
+    }
+
+    #[test]
+    fn test_language_parse_unsupported() {
+        let db_value = "xyz";
+        let language = DbLanguage::from_str(db_value);
+        assert_eq!(language.inner(), Language::Und);
+    }
 
     #[test]
     fn test_visibility_can_reply_with_followers() {
