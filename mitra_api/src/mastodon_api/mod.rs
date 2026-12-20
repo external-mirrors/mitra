@@ -34,7 +34,7 @@ pub mod directory;
 mod favourites;
 mod filters;
 pub mod follow_requests;
-mod groups;
+pub mod groups;
 pub mod instance;
 mod lists;
 pub mod markers;
