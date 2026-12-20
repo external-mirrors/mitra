@@ -329,6 +329,7 @@ pub async fn delete_collection_items(
     Ok(deleted_count)
 }
 
+// Does not remove duplicates
 pub async fn expand_collections(
     db_client: &impl DatabaseClient,
     audience: &[CanonicalUri],

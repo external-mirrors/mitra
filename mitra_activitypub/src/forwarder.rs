@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use apx_sdk::core::url::canonical::{
     CanonicalUri,
     NonCanonicalUri,
@@ -19,10 +21,13 @@ pub async fn get_activity_audience_actors(
     db_client: &impl DatabaseClient,
     audience: &[CanonicalUri],
 ) -> Result<Vec<DbActorProfile>, DatabaseError> {
-    let expanded_audience = expand_collections(
+    let mut expanded_audience = expand_collections(
         db_client,
         audience,
     ).await?;
+    // Remove duplicates
+    let mut unique = HashSet::new();
+    expanded_audience.retain(|item| unique.insert(item.clone()));
     let recipients = get_remote_profiles_by_actor_ids(
         db_client,
         &expanded_audience,
