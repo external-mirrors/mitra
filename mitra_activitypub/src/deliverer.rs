@@ -52,7 +52,10 @@ use mitra_models::{
 use crate::{
     agent::build_federation_agent_with_key,
     authority::Authority,
-    identifiers::{local_actor_id, local_actor_key_id},
+    identifiers::{
+        local_actor_id_canonical,
+        local_actor_key_id,
+    },
     utils::db_url_to_http_url,
 };
 
@@ -126,11 +129,11 @@ impl Sender {
         authority: &Authority,
         account: &impl ManagedAccount,
     ) -> Self {
-        let instance_uri = authority.expect_server_uri().as_str();
-        let actor_id = local_actor_id(
-            instance_uri,
+        let actor_id = local_actor_id_canonical(
+            authority.root(),
+            account.profile().id,
             &account.profile().username,
-        );
+        ).to_string();
         let rsa_key_id = local_actor_key_id(
             &actor_id,
             PublicKeyType::RsaPkcs1,
