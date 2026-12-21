@@ -8,8 +8,9 @@ use mitra_models::{
 };
 
 use super::{
+    authority::Authority,
     identifiers::{
-        local_actor_id,
+        local_actor_id_canonical,
         local_actor_key_id,
         local_instance_actor_id,
     },
@@ -54,10 +55,16 @@ pub fn build_federation_agent(
 ) -> FederationAgent {
     let (signer_key, signer_key_id) = if let Some(user) = maybe_user {
         let actor_key = user.rsa_secret_key.clone();
-        let actor_id = local_actor_id(instance.uri_str(), &user.profile.username);
+        let authority = Authority::from(instance);
+        let actor_id = local_actor_id_canonical(
+            authority.root(),
+            user.profile.id,
+            &user.profile.username,
+        ).to_string();
         let actor_key_id = local_actor_key_id(&actor_id, PublicKeyType::RsaPkcs1);
         (actor_key, actor_key_id)
     } else {
+        // TODO: there is no instance actor if authority is key
         let instance_actor_id = local_instance_actor_id(instance.uri_str());
         let instance_actor_key_id = local_actor_key_id(
             &instance_actor_id,

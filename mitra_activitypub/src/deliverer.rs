@@ -52,7 +52,10 @@ use mitra_models::{
 use crate::{
     agent::build_federation_agent_with_key,
     authority::Authority,
-    identifiers::{local_actor_id, local_actor_key_id},
+    identifiers::{
+        local_actor_id_canonical,
+        local_actor_key_id,
+    },
     utils::db_ap_url_to_http_url,
 };
 
@@ -126,11 +129,11 @@ impl Sender {
         authority: &Authority,
         account: &impl ManagedAccount,
     ) -> Self {
-        let instance_uri = authority.expect_server_uri().as_str();
-        let actor_id = local_actor_id(
-            instance_uri,
+        let actor_id = local_actor_id_canonical(
+            authority.root(),
+            account.profile().id,
             &account.profile().username,
-        );
+        ).to_string();
         let rsa_key_id = local_actor_key_id(
             &actor_id,
             PublicKeyType::RsaPkcs1,
@@ -392,8 +395,13 @@ mod tests {
             eddsa::generate_weak_ed25519_key,
             rsa::generate_weak_rsa_key,
         },
+        url::http_uri::HttpUri,
     };
-    use mitra_models::accounts::types::UserAccountDetailed;
+    use uuid::uuid;
+    use mitra_models::{
+        accounts::types::UserAccountDetailed,
+        profiles::types::DbActorProfile,
+    };
     use super::*;
 
     #[test]
@@ -403,6 +411,21 @@ mod tests {
         let sender = Sender::from_account(&authority, &account);
         assert_eq!(sender.rsa_key_id, "https://social.example/users/test#main-key");
         assert_eq!(sender.ed25519_key_id, "https://social.example/users/test#ed25519-key");
+    }
+
+    #[test]
+    fn test_sender_from_account_key_authority() {
+        let secret_key = generate_weak_ed25519_key();
+        let server_uri = HttpUri::parse("https://social.example").unwrap();
+        let authority = Authority::key_with_gateway(&secret_key, &server_uri);
+        let account = {
+            let mut profile = DbActorProfile::default();
+            profile.id = uuid!("cb26ed69-a6e9-47e3-8bf2-bbb26d06d1fb");
+            UserAccountDetailed::for_test(profile)
+        };
+        let sender = Sender::from_account(&authority, &account);
+        assert_eq!(sender.rsa_key_id, "ap://did:key:z6MkvUie7gDQugJmyDQQPhMCCBfKJo7aGvzQYF2BqvFvdwx6/actors/cb26ed69-a6e9-47e3-8bf2-bbb26d06d1fb#main-key");
+        assert_eq!(sender.ed25519_key_id, "ap://did:key:z6MkvUie7gDQugJmyDQQPhMCCBfKJo7aGvzQYF2BqvFvdwx6/actors/cb26ed69-a6e9-47e3-8bf2-bbb26d06d1fb#ed25519-key");
     }
 
     #[test]
