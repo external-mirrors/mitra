@@ -47,7 +47,7 @@ pub fn parse_id_from_db_lenient(
 
 // URLs associated with portable actors in database
 // are not guaranteed to be 'ap' URIs. They could be HTTP URLs.
-pub fn db_url_to_http_url(
+pub fn db_ap_url_to_http_url(
     url: &str,
     gateway: &str,
 ) -> Result<String, DatabaseTypeError> {

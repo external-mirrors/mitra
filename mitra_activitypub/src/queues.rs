@@ -65,7 +65,7 @@ use crate::{
         ApClient,
     },
     utils::{
-        db_url_to_http_url,
+        db_ap_url_to_http_url,
         parse_http_url_from_db,
         parse_id_from_db,
     },
@@ -282,7 +282,7 @@ impl OutgoingActivityJobData {
                 EndpointType::Inbox => &actor_data.inbox,
                 EndpointType::Outbox => &actor_data.outbox,
             };
-            let http_endpoint = db_url_to_http_url(collection_id, gateway_url)
+            let http_endpoint = db_ap_url_to_http_url(collection_id, gateway_url)
                 .expect("collection ID should be valid");
             let recipient = Recipient::new(&actor_data.id, &http_endpoint);
             recipients.push(recipient);

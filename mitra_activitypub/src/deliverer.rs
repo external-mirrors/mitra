@@ -53,7 +53,7 @@ use crate::{
     agent::build_federation_agent_with_key,
     authority::Authority,
     identifiers::{local_actor_id, local_actor_key_id},
-    utils::db_url_to_http_url,
+    utils::db_ap_url_to_http_url,
 };
 
 const HTTP_410_GONE: u16 = 410;
@@ -159,14 +159,14 @@ impl Sender {
         let rsa_key_id = &account.profile.public_keys
             .find_by_value(&rsa_public_key_der)?
             .id;
-        let http_rsa_key_id = db_url_to_http_url(rsa_key_id, instance_uri)
+        let http_rsa_key_id = db_ap_url_to_http_url(rsa_key_id, instance_uri)
             .expect("RSA key ID should be valid");
         let ed25519_public_key =
             ed25519_public_key_from_secret_key(&account.ed25519_secret_key);
         let ed25519_key_id = &account.profile.public_keys
             .find_by_value(ed25519_public_key.as_bytes())?
             .id;
-        let http_ed25519_key_id = db_url_to_http_url(ed25519_key_id, instance_uri)
+        let http_ed25519_key_id = db_ap_url_to_http_url(ed25519_key_id, instance_uri)
             .expect("RSA key ID should be valid");
         let sender = Self {
             rsa_secret_key: account.rsa_secret_key.clone(),
@@ -222,7 +222,7 @@ impl Recipient {
         let mut recipients = vec![];
         if actor.is_portable() {
             for gateway in &actor.gateways {
-                let http_actor_inbox = db_url_to_http_url(&actor.inbox, gateway)
+                let http_actor_inbox = db_ap_url_to_http_url(&actor.inbox, gateway)
                     .expect("actor inbox URL should be valid");
                 let recipient = Self::new(&actor.id, &http_actor_inbox);
                 recipients.push(recipient);
