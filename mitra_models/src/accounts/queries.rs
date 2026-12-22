@@ -71,6 +71,7 @@ pub async fn get_invite_codes(
         SELECT user_invite_code
         FROM user_invite_code
         WHERE used = FALSE
+        ORDER BY created_at DESC
         ",
         &[],
     ).await?;
