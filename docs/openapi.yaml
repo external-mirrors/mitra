@@ -3480,6 +3480,46 @@ paths:
           description: The current user doesn't have a permission to delete other users.
         404:
           description: The user doesn't exist.
+  /api/v1/admin/invites:
+    get:
+      summary: List unused invite codes.
+      security:
+        - tokenAuth: []
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                description: Invite code list
+                type: array
+                items:
+                  $ref: '#/components/schemas/InviteCode'
+        "403":
+          description: The user doesn't have a permission to manage invite codes.
+    post:
+      summary: Create new invite code.
+      security:
+        - tokenAuth: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note:
+                  description: The administrator's comment.
+                  type: string
+                  nullable: true
+      responses:
+        "201":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InviteCode'
+        "403":
+          description: The user doesn't have a permission to manage invite codes.
   /api/v1/admin/posts/{status_id}:
     delete:
       summary: Delete post.
@@ -4348,6 +4388,16 @@ components:
             $ref: '#/components/schemas/BlockchainInfo'
         pleroma:
           $ref: '#/components/schemas/InstancePleroma'
+    InviteCode:
+      type: object
+      properties:
+        code:
+          description: The invite code.
+          type: string
+        note:
+          description: The administrator's comment.
+          type: string
+          nullable: true
     Invoice:
       type: object
       properties:

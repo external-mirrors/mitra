@@ -51,15 +51,17 @@ use super::utils::generate_invite_code;
 pub async fn create_invite_code(
     db_client: &impl DatabaseClient,
     note: Option<&str>,
-) -> Result<String, DatabaseError> {
+) -> Result<InviteCode, DatabaseError> {
     let invite_code = generate_invite_code();
-    db_client.execute(
+    let row = db_client.query_one(
         "
         INSERT INTO user_invite_code (code, note)
         VALUES ($1, $2)
+        RETURNING user_invite_code
         ",
         &[&invite_code, &note],
     ).await?;
+    let invite_code = row.try_get("user_invite_code")?;
     Ok(invite_code)
 }
 
@@ -846,8 +848,8 @@ mod tests {
     #[serial]
     async fn test_create_invite_code() {
         let db_client = &mut create_test_database().await;
-        let code = create_invite_code(db_client, Some("test")).await.unwrap();
-        assert_eq!(code.len(), 32);
+        let invite = create_invite_code(db_client, Some("test")).await.unwrap();
+        assert_eq!(invite.code.len(), 32);
     }
 
     #[tokio::test]
@@ -1028,7 +1030,7 @@ mod tests {
             profile_id: profile.id,
             rsa_secret_key: rsa_secret_key.clone(),
             ed25519_secret_key: ed25519_secret_key,
-            invite_code: Some(invite_code),
+            invite_code: Some(invite_code.code),
         };
         let account = create_nomadic_account(db_client, account_data).await.unwrap();
         assert_eq!(account.id, profile.id);

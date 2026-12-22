@@ -259,7 +259,7 @@ impl GenerateInviteCode {
             db_client,
             self.note.as_deref(),
         ).await?;
-        println!("generated invite code: {}", invite_code);
+        println!("generated invite code: {}", invite_code.code);
         Ok(())
     }
 }
