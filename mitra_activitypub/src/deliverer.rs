@@ -393,7 +393,17 @@ mod tests {
             rsa::generate_weak_rsa_key,
         },
     };
+    use mitra_models::accounts::types::UserAccountDetailed;
     use super::*;
+
+    #[test]
+    fn test_sender_from_account() {
+        let authority = Authority::server_unchecked("https://social.example");
+        let account = UserAccountDetailed::default();
+        let sender = Sender::from_account(&authority, &account);
+        assert_eq!(sender.rsa_key_id, "https://social.example/users/test#main-key");
+        assert_eq!(sender.ed25519_key_id, "https://social.example/users/test#ed25519-key");
+    }
 
     #[test]
     fn test_sender_serialization_deserialization() {

@@ -46,6 +46,8 @@ pub(super) fn build_federation_agent_with_key(
     }
 }
 
+// This builder is used for fetching data.
+// The deliverer uses `Sender::from_account`.
 pub fn build_federation_agent(
     instance: &Instance,
     maybe_user: Option<&UserAccountDetailed>,
@@ -99,5 +101,20 @@ mod tests {
         };
         assert_eq!(secret_key, instance.rsa_secret_key);
         assert_eq!(request_signer.key_id, "https://social.example/actor#main-key");
+    }
+
+    #[test]
+    fn test_build_federation_agent_for_account() {
+        let instance_uri = "https://social.example";
+        let mut instance = Instance::for_test(instance_uri);
+        instance.federation.enabled = true;
+        let account = UserAccountDetailed::default();
+        let agent = build_federation_agent(&instance, Some(&account));
+        let request_signer = agent.signer.unwrap();
+        let SecretKey::Rsa(secret_key) = request_signer.key else {
+            panic!("unexpected key type");
+        };
+        assert_eq!(secret_key, account.rsa_secret_key);
+        assert_eq!(request_signer.key_id, "https://social.example/users/test#main-key");
     }
 }
