@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use mitra_config::Instance;
 use mitra_models::{
-    accounts::types::User,
+    accounts::types::UserAccountDetailed,
     database::{DatabaseClient, DatabaseError},
     posts::types::{PostDetailed, Visibility},
     profiles::types::DbActor,
@@ -116,7 +116,7 @@ pub fn build_announce(
 
 pub async fn get_announce_recipients(
     db_client: &impl DatabaseClient,
-    current_user: &User,
+    current_user: &UserAccountDetailed,
     repost_visibility: Visibility,
     post: &PostDetailed,
 ) -> Result<Vec<Recipient>, DatabaseError> {
@@ -141,7 +141,7 @@ pub async fn get_announce_recipients(
 pub async fn prepare_announce(
     db_client: &impl DatabaseClient,
     instance: &Instance,
-    sender: &User,
+    sender: &UserAccountDetailed,
     repost: &PostDetailed,
 ) -> Result<OutgoingActivityJobData, DatabaseError> {
     assert_eq!(sender.id, repost.author.id);

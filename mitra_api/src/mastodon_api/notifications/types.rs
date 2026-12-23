@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 use mitra_activitypub::authority::Authority;
 use mitra_models::{
-    accounts::types::User,
+    accounts::types::UserAccountDetailed,
     moderation_actions::types::{
         ModerationAction,
         ModerationActionType,
@@ -197,7 +197,7 @@ pub struct NotificationPolicy {
 }
 
 impl NotificationPolicy {
-    pub fn from_user(user: &User) -> Self {
+    pub fn from_user(user: &UserAccountDetailed) -> Self {
         const ACCEPT: &str = "accept";
         const DROP: &str = "drop";
         let mention_policy = user.profile.mention_policy;

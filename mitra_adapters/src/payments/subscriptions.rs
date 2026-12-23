@@ -3,7 +3,7 @@ use std::num::NonZeroU64;
 use chrono::{DateTime, TimeDelta, Utc};
 
 use mitra_models::{
-    accounts::types::User,
+    accounts::types::UserAccountDetailed,
     database::{DatabaseClient, DatabaseError},
     profiles::types::DbActorProfile,
     subscriptions::queries::{
@@ -84,7 +84,7 @@ pub async fn create_or_update_subscription(
 pub async fn create_or_update_local_subscription(
     db_client: &mut impl DatabaseClient,
     sender: &DbActorProfile,
-    recipient: &User,
+    recipient: &UserAccountDetailed,
     duration_secs: i64,
 ) -> Result<Subscription, DatabaseError> {
     create_or_update_subscription(

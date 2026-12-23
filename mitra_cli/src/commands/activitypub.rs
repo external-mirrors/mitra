@@ -402,9 +402,12 @@ impl CreateActivity {
 pub struct SendActivity {
     /// JSON value
     activity: String,
-    /// Actor ID
+    /// Recipient actor ID (default: first actor from `to` and `cc`)
     #[arg(long)]
     recipient: Option<String>,
+    /// Request signer (default: activity actor)
+    #[arg(long)]
+    as_account: Option<String>,
     /// Create RFC-9421 signature?
     #[arg(long)]
     rfc9421: bool,
@@ -422,11 +425,20 @@ impl SendActivity {
         let actor_id = activity["actor"].as_str()
             .ok_or(Error::msg("'actor' property is missing"))?;
         let canonical_actor_id = canonicalize_id(actor_id)?;
-        let account = get_user_by_actor_id(
-            db_client_await!(db_pool),
-            &authority,
-            &canonical_actor_id,
-        ).await?;
+        let account = if let Some(ref username) = self.as_account {
+            get_managed_account_by_username(
+                db_client_await!(db_pool),
+                username,
+            ).await?
+        } else {
+            // TODO: groups
+            let account = get_user_by_actor_id(
+                db_client_await!(db_pool),
+                &authority,
+                &canonical_actor_id,
+            ).await?;
+            Box::new(account)
+        };
 
         let recipient = if let Some(recipient) = self.recipient {
             get_remote_profile_by_actor_id(

@@ -3,7 +3,7 @@ use uuid::Uuid;
 
 use mitra_config::Instance;
 use mitra_models::{
-    accounts::types::User,
+    accounts::types::UserAccountDetailed,
     database::{DatabaseClient, DatabaseError},
     profiles::types::{DbActor, DbActorProfile},
 };
@@ -88,7 +88,7 @@ pub fn build_undo_follow(
 pub async fn prepare_undo_follow(
     db_client: &impl DatabaseClient,
     instance: &Instance,
-    sender: &User,
+    sender: &UserAccountDetailed,
     target_actor: &DbActor,
     follow_request_id: Uuid,
     follow_request_has_deprecated_ap_id: bool,

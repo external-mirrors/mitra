@@ -3,13 +3,14 @@ use apx_sdk::agent::{FederationAgent, HttpSigner};
 
 use mitra_config::Instance;
 use mitra_models::{
-    accounts::types::User,
+    accounts::types::UserAccountDetailed,
     profiles::types::PublicKeyType,
 };
 
 use super::{
+    authority::Authority,
     identifiers::{
-        local_actor_id,
+        local_actor_id_canonical,
         local_actor_key_id,
         local_instance_actor_id,
     },
@@ -46,26 +47,24 @@ pub(super) fn build_federation_agent_with_key(
     }
 }
 
+// This builder is used for fetching data.
+// The deliverer uses `Sender::from_account`.
 pub fn build_federation_agent(
     instance: &Instance,
-    maybe_user: Option<&User>,
+    maybe_user: Option<&UserAccountDetailed>,
 ) -> FederationAgent {
     let (signer_key, signer_key_id) = if let Some(user) = maybe_user {
         let actor_key = user.rsa_secret_key.clone();
-        #[cfg(feature = "mini")]
-        let actor_id = {
-            use apx_sdk::core::crypto::eddsa::ed25519_public_key_from_secret_key;
-            use apx_sdk::core::did_key::DidKey;
-            let identity_public_key = ed25519_public_key_from_secret_key(&instance.ed25519_secret_key);
-            let identity = DidKey::from_ed25519_key(&identity_public_key);
-            format!("ap://{}/actors/{}", identity, user.id)
-        };
-        #[cfg(not(feature = "mini"))]
-        let actor_id = local_actor_id(instance.uri_str(), &user.profile.username);
-
+        let authority = Authority::from(instance);
+        let actor_id = local_actor_id_canonical(
+            authority.root(),
+            user.profile.id,
+            &user.profile.username,
+        ).to_string();
         let actor_key_id = local_actor_key_id(&actor_id, PublicKeyType::RsaPkcs1);
         (actor_key, actor_key_id)
     } else {
+        // TODO: there is no instance actor if authority is key
         let instance_actor_id = local_instance_actor_id(instance.uri_str());
         let instance_actor_key_id = local_actor_key_id(
             &instance_actor_id,
@@ -121,5 +120,20 @@ mod tests {
         };
         assert_eq!(secret_key, instance.rsa_secret_key);
         assert_eq!(request_signer.key_id, "https://social.example/actor#main-key");
+    }
+
+    #[test]
+    fn test_build_federation_agent_for_account() {
+        let instance_uri = "https://social.example";
+        let mut instance = Instance::for_test(instance_uri);
+        instance.federation.enabled = true;
+        let account = UserAccountDetailed::default();
+        let agent = build_federation_agent(&instance, Some(&account));
+        let request_signer = agent.signer.unwrap();
+        let SecretKey::Rsa(secret_key) = request_signer.key else {
+            panic!("unexpected key type");
+        };
+        assert_eq!(secret_key, account.rsa_secret_key);
+        assert_eq!(request_signer.key_id, "https://social.example/users/test#main-key");
     }
 }

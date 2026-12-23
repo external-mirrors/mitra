@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use mitra_config::Instance;
 use mitra_models::{
-    accounts::types::User,
+    accounts::types::UserAccountDetailed,
     database::{DatabaseClient, DatabaseError, DatabaseTypeError},
     invoices::types::Invoice,
     profiles::types::{DbActor, MoneroSubscription},
@@ -68,7 +68,7 @@ fn build_accept_offer(
 pub async fn prepare_accept_offer(
     db_client: &impl DatabaseClient,
     instance: &Instance,
-    sender: &User,
+    sender: &UserAccountDetailed,
     subscription_option: &MoneroSubscription,
     invoice: &Invoice,
     remote_actor: &DbActor,

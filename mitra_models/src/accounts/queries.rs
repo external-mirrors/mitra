@@ -36,14 +36,14 @@ use super::types::{
     BoxedManagedAccount,
     ClientConfig,
     DbClientConfig,
-    DbUser,
     InviteCode,
     NomadicAccount,
     NomadicAccountData,
     NomadicAccountDetailed,
     Role,
     SharedClientConfig,
-    User,
+    UserAccount,
+    UserAccountDetailed,
     UserCreateData,
 };
 use super::utils::generate_invite_code;
@@ -140,7 +140,7 @@ async fn check_local_username_unique(
 pub async fn create_user(
     db_client: &mut impl DatabaseClient,
     user_data: UserCreateData,
-) -> Result<User, DatabaseError> {
+) -> Result<UserAccountDetailed, DatabaseError> {
     user_data.check_consistency()?;
     let mut transaction = db_client.transaction().await?;
     // Prevent changes to actor_profile table
@@ -207,7 +207,7 @@ pub async fn create_user(
             &user_data.role,
         ],
     ).await.map_err(catch_unique_violation("user"))?;
-    let db_user: DbUser = row.try_get("user_account")?;
+    let db_user: UserAccount = row.try_get("user_account")?;
     // Create reverse FK
     let row = transaction.query_one(
         "
@@ -219,7 +219,7 @@ pub async fn create_user(
         &[&db_profile.id],
     ).await?;
     let db_profile: DbActorProfile = row.try_get("actor_profile")?;
-    let user = User::new(db_user, db_profile)?;
+    let user = UserAccountDetailed::new(db_user, db_profile)?;
     transaction.commit().await?;
     Ok(user)
 }
@@ -302,7 +302,7 @@ pub async fn set_shared_client_config(
 pub async fn get_user_by_id(
     db_client: &impl DatabaseClient,
     user_id: Uuid,
-) -> Result<User, DatabaseError> {
+) -> Result<UserAccountDetailed, DatabaseError> {
     let maybe_row = db_client.query_opt(
         "
         SELECT user_account, actor_profile
@@ -312,16 +312,16 @@ pub async fn get_user_by_id(
         &[&user_id],
     ).await?;
     let row = maybe_row.ok_or(DatabaseError::NotFound("user"))?;
-    let db_user: DbUser = row.try_get("user_account")?;
+    let db_user: UserAccount = row.try_get("user_account")?;
     let db_profile: DbActorProfile = row.try_get("actor_profile")?;
-    let user = User::new(db_user, db_profile)?;
+    let user = UserAccountDetailed::new(db_user, db_profile)?;
     Ok(user)
 }
 
 pub async fn get_user_by_name(
     db_client: &impl DatabaseClient,
     username: &str,
-) -> Result<User, DatabaseError> {
+) -> Result<UserAccountDetailed, DatabaseError> {
     let maybe_row = db_client.query_opt(
         "
         SELECT user_account, actor_profile
@@ -331,16 +331,16 @@ pub async fn get_user_by_name(
         &[&username],
     ).await?;
     let row = maybe_row.ok_or(DatabaseError::NotFound("user"))?;
-    let db_user: DbUser = row.try_get("user_account")?;
+    let db_user: UserAccount = row.try_get("user_account")?;
     let db_profile: DbActorProfile = row.try_get("actor_profile")?;
-    let user = User::new(db_user, db_profile)?;
+    let user = UserAccountDetailed::new(db_user, db_profile)?;
     Ok(user)
 }
 
 pub async fn get_user_by_login_address(
     db_client: &impl DatabaseClient,
     account_id: &ChainAccountId,
-) -> Result<User, DatabaseError> {
+) -> Result<UserAccountDetailed, DatabaseError> {
     let column_name = match account_id.chain_id.namespace() {
         ChainNamespace::Eip155 => "login_address_ethereum",
         ChainNamespace::Monero => "login_address_monero",
@@ -358,16 +358,16 @@ pub async fn get_user_by_login_address(
         &[&account_id.address],
     ).await?;
     let row = maybe_row.ok_or(DatabaseError::NotFound("user"))?;
-    let db_user: DbUser = row.try_get("user_account")?;
+    let db_user: UserAccount = row.try_get("user_account")?;
     let db_profile: DbActorProfile = row.try_get("actor_profile")?;
-    let user = User::new(db_user, db_profile)?;
+    let user = UserAccountDetailed::new(db_user, db_profile)?;
     Ok(user)
 }
 
 pub async fn get_user_by_did(
     db_client: &impl DatabaseClient,
     did: &Did,
-) -> Result<User, DatabaseError> {
+) -> Result<UserAccountDetailed, DatabaseError> {
     // DIDs must be locally unique
     let maybe_row = db_client.query_opt(
         "
@@ -383,9 +383,9 @@ pub async fn get_user_by_did(
         &[&did.to_string()],
     ).await?;
     let row = maybe_row.ok_or(DatabaseError::NotFound("user"))?;
-    let db_user: DbUser = row.try_get("user_account")?;
+    let db_user: UserAccount = row.try_get("user_account")?;
     let db_profile: DbActorProfile = row.try_get("actor_profile")?;
-    let user = User::new(db_user, db_profile)?;
+    let user = UserAccountDetailed::new(db_user, db_profile)?;
     Ok(user)
 }
 
@@ -393,7 +393,7 @@ pub async fn get_user_by_did(
 async fn get_user_by_identity_key(
     db_client: &impl DatabaseClient,
     identity_key: &str,
-) -> Result<User, DatabaseError> {
+) -> Result<UserAccountDetailed, DatabaseError> {
     let maybe_row = db_client.query_opt(
         "
         SELECT user_account, actor_profile
@@ -403,9 +403,9 @@ async fn get_user_by_identity_key(
         &[&identity_key],
     ).await?;
     let row = maybe_row.ok_or(DatabaseError::NotFound("user"))?;
-    let db_user: DbUser = row.try_get("user_account")?;
+    let db_user: UserAccount = row.try_get("user_account")?;
     let db_profile: DbActorProfile = row.try_get("actor_profile")?;
-    let user = User::new(db_user, db_profile)?;
+    let user = UserAccountDetailed::new(db_user, db_profile)?;
     Ok(user)
 }
 
@@ -430,7 +430,7 @@ pub async fn get_users_by_role(
 
 pub async fn get_admin_user(
     db_client: &impl DatabaseClient,
-) -> Result<Option<User>, DatabaseError> {
+) -> Result<Option<UserAccountDetailed>, DatabaseError> {
     let maybe_row = db_client.query_opt(
         "
         SELECT user_account, actor_profile
@@ -443,9 +443,9 @@ pub async fn get_admin_user(
     ).await?;
     let maybe_user = match maybe_row {
         Some(row) => {
-            let db_user: DbUser = row.try_get("user_account")?;
+            let db_user: UserAccount = row.try_get("user_account")?;
             let db_profile: DbActorProfile = row.try_get("actor_profile")?;
-            let user = User::new(db_user, db_profile)?;
+            let user = UserAccountDetailed::new(db_user, db_profile)?;
             Some(user)
         },
         None => None,

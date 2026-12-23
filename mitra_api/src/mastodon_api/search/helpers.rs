@@ -31,7 +31,7 @@ use mitra_activitypub::{
 use mitra_adapters::dynamic_config::get_dynamic_config;
 use mitra_config::Config;
 use mitra_models::{
-    accounts::types::User,
+    accounts::types::UserAccountDetailed,
     database::{
         db_client_await,
         get_database_client,
@@ -269,7 +269,7 @@ type SearchResults = (Vec<DbActorProfile>, Vec<PostDetailed>, Vec<String>);
 
 pub async fn search(
     config: &Config,
-    current_user: &User,
+    current_user: &UserAccountDetailed,
     db_pool: &DatabaseConnectionPool,
     search_query: &str,
     limit: u16,
@@ -396,7 +396,7 @@ pub async fn search_profiles_only(
 }
 
 pub async fn search_posts_only(
-    current_user: &User,
+    current_user: &UserAccountDetailed,
     db_client: &impl DatabaseClient,
     search_query: &str,
     limit: u16,

@@ -507,7 +507,7 @@ mod tests {
     use serde_json::json;
     use uuid::uuid;
     use mitra_models::{
-        accounts::types::User,
+        accounts::types::UserAccountDetailed,
         conversations::types::Conversation,
         polls::types::{Poll, PollResult, PollResults},
         posts::types::RelatedPosts,
@@ -1014,7 +1014,7 @@ mod tests {
     #[test]
     fn test_build_note_fep_ef61() {
         let instance_uri = HttpUri::parse(INSTANCE_URI).unwrap();
-        let author = User::for_test({
+        let author = UserAccountDetailed::for_test({
             let mut profile = DbActorProfile::local_for_test("testuser");
             profile.id = uuid!("46d160ae-af12-484d-9f44-419f00fc1b31");
             profile

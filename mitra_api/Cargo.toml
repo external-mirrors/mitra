@@ -14,12 +14,12 @@ publish.workspace = true
 # Disabled features: compression, cookies and http2
 actix-web = { version = "~4.18.2", default-features = false, features = ["compat", "macros", "unicode"] }
   actix-cors = "0.7.1"
-  actix-files = "0.7.0"
+  actix-files = "0.7.10"
   actix-governor = { git = "https://github.com/AaronErhardt/actix-governor", rev = "b14d4daf2c521202c72504306fd2e23dfd388357" }
   actix-multipart = { version = "0.8.0", default-features = false, features = ["derive"] }
   actix-web-httpauth = "0.8.2"
   # Not used directly; includes fixes for security issues
-  actix-http = "3.21.3"
+  actix-http = "3.23.3"
 # Used for working with dates
 chrono = { version = "0.4.34", default-features = false, features = ["std", "serde"] }
 # Used to parse emoji shortcodes

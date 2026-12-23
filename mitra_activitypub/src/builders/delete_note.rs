@@ -6,7 +6,7 @@ use serde::Serialize;
 
 use mitra_config::Instance;
 use mitra_models::{
-    accounts::types::User,
+    accounts::types::UserAccountDetailed,
     database::{DatabaseClient, DatabaseError},
     groups::types::GroupType,
     posts::{
@@ -112,7 +112,7 @@ pub async fn prepare_delete_note(
     db_client: &impl DatabaseClient,
     instance: &Instance,
     media_server: &MediaServer,
-    author: &User,
+    author: &UserAccountDetailed,
     post: &PostDetailed,
 ) -> Result<OutgoingActivityJobData, DatabaseError> {
     assert_eq!(author.id, post.author.id);
@@ -233,7 +233,7 @@ impl Deliverable for DeleteGroupNote {
 pub async fn prepare_delete_group_note(
     db_client: &impl DatabaseClient,
     instance: &Instance,
-    moderator: &User,
+    moderator: &UserAccountDetailed,
     post: &PostDetailed,
 ) -> Result<OutgoingActivityJobData, DatabaseError> {
     let authority = Authority::from(instance);

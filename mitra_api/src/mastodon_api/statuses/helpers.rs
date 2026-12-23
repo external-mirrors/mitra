@@ -6,7 +6,7 @@ use uuid::Uuid;
 use mitra_activitypub::authority::Authority;
 use mitra_config::Instance;
 use mitra_models::{
-    accounts::types::User,
+    accounts::types::UserAccountDetailed,
     database::{DatabaseClient, DatabaseError},
     emojis::types::{CustomEmoji as DbCustomEmoji},
     posts::{
@@ -244,7 +244,7 @@ pub async fn build_status(
     db_client: &impl DatabaseClient,
     authority: &Authority,
     media_server: &ClientMediaServer,
-    user: Option<&User>,
+    user: Option<&UserAccountDetailed>,
     mut post: DbPostDetailed,
 ) -> Result<Status, DatabaseError> {
     add_related_posts(db_client, vec![&mut post]).await?;
@@ -259,7 +259,7 @@ pub async fn build_status_list(
     db_client: &impl DatabaseClient,
     authority: &Authority,
     media_server: &ClientMediaServer,
-    user: Option<&User>,
+    user: Option<&UserAccountDetailed>,
     mut posts: Vec<DbPostDetailed>,
 ) -> Result<Vec<Status>, DatabaseError> {
     add_related_posts(db_client, posts.iter_mut().collect()).await?;
@@ -280,7 +280,7 @@ pub async fn get_paginated_status_list(
     authority: &Authority,
     media_server: &ClientMediaServer,
     request_uri: &Uri,
-    maybe_current_user: Option<&User>,
+    maybe_current_user: Option<&UserAccountDetailed>,
     posts: Vec<DbPostDetailed>,
     limit: &PageSize,
 ) -> Result<HttpResponse, DatabaseError> {

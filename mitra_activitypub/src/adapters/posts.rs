@@ -2,7 +2,7 @@ use mitra_config::Config;
 use mitra_models::{
     accounts::{
         queries::get_user_by_id,
-        types::User,
+        types::UserAccountDetailed,
     },
     database::{DatabaseClient, DatabaseError},
     moderation_actions::helpers::on_local_post_deleted,
@@ -56,7 +56,7 @@ pub async fn delete_group_post(
     config: &Config,
     db_client: &mut impl DatabaseClient,
     post: &PostDetailed,
-    moderator: &User,
+    moderator: &UserAccountDetailed,
 ) -> Result<(), DatabaseError> {
     let instance = config.instance();
     let delete_note = prepare_delete_group_note(

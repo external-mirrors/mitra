@@ -1,5 +1,5 @@
 use mitra_models::{
-    accounts::types::User,
+    accounts::types::UserAccountDetailed,
     database::{DatabaseClient, DatabaseError},
     oauth::queries::get_user_by_oauth_token,
 };
@@ -9,7 +9,7 @@ use super::errors::MastodonError;
 pub async fn get_current_session(
     db_client: &impl DatabaseClient,
     token: &str,
-) -> Result<(i32, User), MastodonError> {
+) -> Result<(i32, UserAccountDetailed), MastodonError> {
     let session_info = match get_user_by_oauth_token(db_client, token).await {
         Ok(session_info) => session_info,
         Err(DatabaseError::NotFound(_)) => {
@@ -23,7 +23,7 @@ pub async fn get_current_session(
 pub async fn get_current_user(
     db_client: &impl DatabaseClient,
     token: &str,
-) -> Result<User, MastodonError> {
+) -> Result<UserAccountDetailed, MastodonError> {
     let (_, user) = get_current_session(db_client, token).await?;
     Ok(user)
 }

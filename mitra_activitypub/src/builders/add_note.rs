@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 use mitra_config::Instance;
 use mitra_models::{
-    accounts::types::User,
+    accounts::types::UserAccountDetailed,
     database::{DatabaseClient, DatabaseError},
     relationships::queries::get_followers,
 };
@@ -80,7 +80,7 @@ pub(super) async fn get_add_note_recipients(
 pub async fn prepare_add_note(
     db_client: &impl DatabaseClient,
     instance: &Instance,
-    sender: &User,
+    sender: &UserAccountDetailed,
     post_id: Uuid,
 ) -> Result<OutgoingActivityJobData, DatabaseError> {
     let authority = Authority::from(instance);

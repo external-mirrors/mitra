@@ -56,7 +56,7 @@ use crate::{
         local_actor_id_canonical,
         local_actor_key_id,
     },
-    utils::db_url_to_http_url,
+    utils::db_ap_url_to_http_url,
 };
 
 const HTTP_410_GONE: u16 = 410;
@@ -169,14 +169,14 @@ impl Sender {
         let rsa_key_id = &account.profile.public_keys
             .find_by_value(&rsa_public_key_der)?
             .id;
-        let http_rsa_key_id = db_url_to_http_url(rsa_key_id, instance_uri)
+        let http_rsa_key_id = db_ap_url_to_http_url(rsa_key_id, instance_uri)
             .expect("RSA key ID should be valid");
         let ed25519_public_key =
             ed25519_public_key_from_secret_key(&account.ed25519_secret_key);
         let ed25519_key_id = &account.profile.public_keys
             .find_by_value(ed25519_public_key.as_bytes())?
             .id;
-        let http_ed25519_key_id = db_url_to_http_url(ed25519_key_id, instance_uri)
+        let http_ed25519_key_id = db_ap_url_to_http_url(ed25519_key_id, instance_uri)
             .expect("RSA key ID should be valid");
         let sender = Self {
             rsa_secret_key: account.rsa_secret_key.clone(),
@@ -232,7 +232,7 @@ impl Recipient {
         let mut recipients = vec![];
         if actor.is_portable() {
             for gateway in &actor.gateways {
-                let http_actor_inbox = db_url_to_http_url(&actor.inbox, gateway)
+                let http_actor_inbox = db_ap_url_to_http_url(&actor.inbox, gateway)
                     .expect("actor inbox URL should be valid");
                 let recipient = Self::new(&actor.id, &http_actor_inbox);
                 recipients.push(recipient);
@@ -366,7 +366,7 @@ pub(super) async fn deliver_activity_worker(
                         instance.federation.deliverer_log_response_length,
                     );
                     log::info!(
-                        "response from {}: [{}] {}",
+                        "delivered activity to {}: [{}] {}",
                         recipient.inbox,
                         response.status.as_str(),
                         response_text,
@@ -421,8 +421,38 @@ mod tests {
             eddsa::generate_weak_ed25519_key,
             rsa::generate_weak_rsa_key,
         },
+        url::http_uri::HttpUri,
+    };
+    use uuid::uuid;
+    use mitra_models::{
+        accounts::types::UserAccountDetailed,
+        profiles::types::DbActorProfile,
     };
     use super::*;
+
+    #[test]
+    fn test_sender_from_account() {
+        let authority = Authority::server_unchecked("https://social.example");
+        let account = UserAccountDetailed::default();
+        let sender = Sender::from_account(&authority, &account);
+        assert_eq!(sender.rsa_key_id, "https://social.example/users/test#main-key");
+        assert_eq!(sender.ed25519_key_id, "https://social.example/users/test#ed25519-key");
+    }
+
+    #[test]
+    fn test_sender_from_account_key_authority() {
+        let secret_key = generate_weak_ed25519_key();
+        let server_uri = HttpUri::parse("https://social.example").unwrap();
+        let authority = Authority::key_with_gateway(&secret_key, &server_uri);
+        let account = {
+            let mut profile = DbActorProfile::default();
+            profile.id = uuid!("cb26ed69-a6e9-47e3-8bf2-bbb26d06d1fb");
+            UserAccountDetailed::for_test(profile)
+        };
+        let sender = Sender::from_account(&authority, &account);
+        assert_eq!(sender.rsa_key_id, "ap://did:key:z6MkvUie7gDQugJmyDQQPhMCCBfKJo7aGvzQYF2BqvFvdwx6/actors/cb26ed69-a6e9-47e3-8bf2-bbb26d06d1fb#main-key");
+        assert_eq!(sender.ed25519_key_id, "ap://did:key:z6MkvUie7gDQugJmyDQQPhMCCBfKJo7aGvzQYF2BqvFvdwx6/actors/cb26ed69-a6e9-47e3-8bf2-bbb26d06d1fb#ed25519-key");
+    }
 
     #[test]
     fn test_sender_serialization_deserialization() {

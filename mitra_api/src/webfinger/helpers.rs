@@ -14,7 +14,7 @@ use mitra_activitypub::{
         local_instance_actor_id,
     },
     importers::get_profile_by_actor_id,
-    utils::db_url_to_http_url,
+    utils::db_ap_url_to_http_url,
 };
 use mitra_config::Instance;
 use mitra_models::{
@@ -148,7 +148,7 @@ pub async fn get_jrd(
             vec![actor_link]
         } else if profile.has_portable_account() {
             let actor_id = profile.expect_remote_actor_id();
-            let compatible_actor_id = db_url_to_http_url(actor_id, instance.uri_str())
+            let compatible_actor_id = db_ap_url_to_http_url(actor_id, instance.uri_str())
                 .map_err(DatabaseError::from)?;
             let actor_link = Link::actor(&compatible_actor_id);
             vec![actor_link]

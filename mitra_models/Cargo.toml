@@ -37,7 +37,7 @@ tokio-postgres = { version = "0.7.18", features = ["array-impls", "with-chrono-0
   postgres-protocol = "0.6.12"
 # Used for TLS connections
 tokio-postgres-rustls = "0.14.0"
-  rustls = { version = "0.23.23", default-features = false }
+  rustls = { version = "0.23.49", default-features = false }
   rustls-pki-types = { version = "1.15.1" }
 # Used to work with UUIDs
 uuid = { version = "1.23.0", features = ["serde", "v4"] }

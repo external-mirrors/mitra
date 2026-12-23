@@ -16,7 +16,7 @@ use mitra_config::{
     RegistrationType,
     SoftwareMetadata,
 };
-use mitra_models::accounts::types::User;
+use mitra_models::accounts::types::UserAccountDetailed;
 use mitra_utils::markdown::markdown_to_html;
 use mitra_validators::{
     polls::{POLL_OPTION_COUNT_MAX, POLL_OPTION_NAME_LENGTH_MAX},
@@ -294,7 +294,7 @@ impl InstanceInfo {
         config: &Config,
         dynamic_config: DynamicConfig,
         media_server: &ClientMediaServer,
-        maybe_admin: Option<User>,
+        maybe_admin: Option<UserAccountDetailed>,
         user_count: i64,
         post_count: i64,
         peer_count: i64,
@@ -431,7 +431,7 @@ impl InstanceInfoV2 {
         config: &Config,
         dynamic_config: DynamicConfig,
         media_server: &ClientMediaServer,
-        maybe_admin: Option<User>,
+        maybe_admin: Option<UserAccountDetailed>,
         user_count_active_month: i64,
     ) -> Self {
         Self {

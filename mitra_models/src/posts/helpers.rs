@@ -1,7 +1,7 @@
 use uuid::Uuid;
 
 use crate::{
-    accounts::types::{Permission, User},
+    accounts::types::{Permission, UserAccountDetailed},
     bookmarks::queries::find_bookmarked_by_user,
     conversations::queries::{
         find_moderated_conversations_by_user,
@@ -225,7 +225,7 @@ pub async fn can_view_post(
 }
 
 pub fn can_create_post(
-    user: &User,
+    user: &UserAccountDetailed,
 ) -> bool {
     user.role.has_permission(Permission::CreatePost)
 }
@@ -285,7 +285,7 @@ mod tests {
     use crate::{
         accounts::{
             test_utils::create_test_user,
-            types::{Role, User},
+            types::{Role, UserAccountDetailed},
         },
         database::test_utils::create_test_database,
         groups::{
@@ -403,7 +403,7 @@ mod tests {
     #[tokio::test]
     #[serial]
     async fn test_can_view_post_direct() {
-        let user = User::default();
+        let user = UserAccountDetailed::default();
         let post = PostDetailed {
             visibility: Visibility::Direct,
             ..Default::default()
@@ -420,7 +420,7 @@ mod tests {
     #[tokio::test]
     #[serial]
     async fn test_can_view_post_direct_author() {
-        let user = User::default();
+        let user = UserAccountDetailed::default();
         let post = PostDetailed {
             author: user.profile.clone(),
             visibility: Visibility::Direct,
@@ -438,7 +438,7 @@ mod tests {
     #[tokio::test]
     #[serial]
     async fn test_can_view_post_direct_mentioned() {
-        let user = User::default();
+        let user = UserAccountDetailed::default();
         let post = PostDetailed {
             visibility: Visibility::Direct,
             mentions: vec![user.profile.clone()],
@@ -664,7 +664,7 @@ mod tests {
 
     #[test]
     fn test_can_create_post() {
-        let mut user = User {
+        let mut user = UserAccountDetailed {
             role: Role::NormalUser,
             ..Default::default()
         };

@@ -3,7 +3,7 @@ use serde_json::{Value as JsonValue};
 
 use mitra_config::Instance;
 use mitra_models::{
-    accounts::types::User,
+    accounts::types::UserAccountDetailed,
     database::{DatabaseClient, DatabaseError},
     posts::types::PostDetailed,
 };
@@ -71,7 +71,7 @@ pub async fn prepare_create_note(
     db_client: &impl DatabaseClient,
     instance: &Instance,
     media_server: &MediaServer,
-    author: &User,
+    author: &UserAccountDetailed,
     post: &PostDetailed,
 ) -> Result<OutgoingActivityJobData, DatabaseError> {
     assert_eq!(author.id, post.author.id);

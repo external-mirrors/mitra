@@ -277,7 +277,12 @@ pub async fn handle_activity(
                     &recipient_actor_data.inbox,
                     &canonical_activity_id.to_string(),
                 ).await?;
+                log::info!(
+                    "delivered activity locally to {}",
+                    recipient_actor_data.inbox,
+                );
                 // Forward
+                // TODO: don't forward if there are no other gateways
                 if let Some(job_data) = OutgoingActivityJobData::new_forwarded(
                     config.instance().uri_str(),
                     &recipient,
@@ -318,6 +323,7 @@ pub async fn handle_activity(
                 ) {
                     // Activity has already been saved
                     job_data.enqueue(db_client).await?;
+                    log::info!("activity queued for forwarding");
                 } else {
                     log::warn!("signing keys are not found in actor document");
                 };

@@ -3,7 +3,7 @@ use serde_json::{Value as JsonValue};
 
 use mitra_config::Instance;
 use mitra_models::{
-    accounts::types::User,
+    accounts::types::UserAccountDetailed,
     database::{DatabaseClient, DatabaseError},
     polls::types::PollVote,
     profiles::types::{DbActor, DbActorProfile},
@@ -90,7 +90,7 @@ fn build_create_question_vote(
 pub async fn prepare_create_question_vote(
     db_client: &impl DatabaseClient,
     instance: &Instance,
-    sender: &User,
+    sender: &UserAccountDetailed,
     question_id: &str,
     question_owner: &DbActor,
     votes: Vec<PollVote>,

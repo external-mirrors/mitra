@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use mitra_config::Instance;
 use mitra_models::{
-    accounts::types::User,
+    accounts::types::UserAccountDetailed,
     database::{DatabaseClient, DatabaseError},
     posts::{
         types::PostDetailed,
@@ -84,7 +84,7 @@ fn build_add_context_activity(
 pub async fn prepare_add_context_activity(
     db_client: &impl DatabaseClient,
     instance: &Instance,
-    conversation_owner: &User,
+    conversation_owner: &UserAccountDetailed,
     conversation_id: Uuid,
     conversation_root: &PostDetailed,
     conversation_audience: &str,

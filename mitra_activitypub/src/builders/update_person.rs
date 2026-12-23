@@ -123,7 +123,7 @@ pub async fn prepare_update_person(
 mod tests {
     use apx_sdk::core::url::http_uri::HttpUri;
     use mitra_models::{
-        accounts::types::User,
+        accounts::types::UserAccountDetailed,
         profiles::types::DbActorProfile,
     };
     use super::*;
@@ -135,7 +135,7 @@ mod tests {
         let instance_uri = HttpUri::parse(INSTANCE_URI).unwrap();
         let authority = Authority::server(&instance_uri);
         let media_server = MediaServer::for_test(instance_uri.as_str());
-        let user = User {
+        let user = UserAccountDetailed {
             profile: DbActorProfile::local_for_test("testuser"),
             ..Default::default()
         };

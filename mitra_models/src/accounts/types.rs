@@ -166,7 +166,7 @@ impl<'de> Deserialize<'de> for DbLanguage {
         where D: Deserializer<'de>
     {
         let language_code = String::deserialize(deserializer)?;
-        Self::from_str(&language_code).map_err(DeserializerError::custom)
+        Ok(Self::from_str(&language_code))
     }
 }
 
@@ -210,7 +210,7 @@ pub enum AuthenticationMethod {
 
 #[derive(FromSql)]
 #[postgres(name = "user_account")]
-pub struct DbUser {
+pub(crate) struct UserAccount {
     id: Uuid,
     password_digest: Option<String>,
     login_address_ethereum: Option<String>,
@@ -226,7 +226,7 @@ pub struct DbUser {
     created_at: DateTime<Utc>,
 }
 
-impl DbUser {
+impl UserAccount {
     fn authentication_methods(&self) -> Vec<AuthenticationMethod> {
         let mut methods = vec![];
         if self.password_digest.is_some() {
@@ -244,7 +244,7 @@ impl DbUser {
 
 // Represents local user (managed account)
 #[derive(Clone)]
-pub struct User {
+pub struct UserAccountDetailed {
     pub id: Uuid,
     pub password_digest: Option<String>,
     pub login_address_ethereum: Option<String>,
@@ -258,15 +258,15 @@ pub struct User {
     pub profile: DbActorProfile,
 }
 
-impl fmt::Display for User {
+impl fmt::Display for UserAccountDetailed {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(formatter, "{}", self.profile)
     }
 }
 
-impl User {
-    pub fn new(
-        db_user: DbUser,
+impl UserAccountDetailed {
+    pub(crate) fn new(
+        db_user: UserAccount,
         db_profile: DbActorProfile,
     ) -> Result<Self, DatabaseTypeError> {
         db_profile.check_consistency()?;
@@ -388,7 +388,7 @@ int_enum_to_sql!(AutomatedAccountType);
 
 #[derive(FromSql)]
 #[postgres(name = "automated_account")]
-pub struct AutomatedAccount {
+pub(super) struct AutomatedAccount {
     id: Uuid,
     account_type: AutomatedAccountType,
     rsa_secret_key: Vec<u8>,
@@ -406,7 +406,7 @@ pub struct AutomatedAccountDetailed {
 }
 
 impl AutomatedAccountDetailed {
-    pub fn new(
+    pub(super) fn new(
         db_account: AutomatedAccount,
         db_profile: DbActorProfile,
     ) -> Result<Self, DatabaseTypeError> {
@@ -478,7 +478,7 @@ pub trait ManagedAccount {
     }
 }
 
-impl ManagedAccount for User {
+impl ManagedAccount for UserAccountDetailed {
     fn profile(&self) -> &DbActorProfile {
         &self.profile
     }
@@ -515,12 +515,12 @@ impl TryFrom<&Row> for BoxedManagedAccount {
 
     fn try_from(row: &Row) -> Result<Self, Self::Error> {
         let profile: DbActorProfile = row.try_get("actor_profile")?;
-        let maybe_user_account: Option<DbUser> =
+        let maybe_user_account: Option<UserAccount> =
             row.try_get("user_account")?;
         let maybe_automated_account: Option<AutomatedAccount> =
             row.try_get("automated_account")?;
         let account: Self = if let Some(user_account) = maybe_user_account {
-            let account = User::new(user_account, profile)?;
+            let account = UserAccountDetailed::new(user_account, profile)?;
             Box::new(account)
         } else if let Some(automated_account) = maybe_automated_account {
             let account = AutomatedAccountDetailed::new(automated_account, profile)?;
@@ -548,7 +548,7 @@ impl ManagedAccount for BoxedManagedAccount {
 
 #[derive(FromSql)]
 #[postgres(name = "portable_user_account")]
-pub struct NomadicAccount {
+pub(super) struct NomadicAccount {
     id: Uuid,
     rsa_secret_key: Vec<u8>,
     ed25519_secret_key: Vec<u8>,
@@ -567,7 +567,7 @@ pub struct NomadicAccountDetailed {
 }
 
 impl NomadicAccountDetailed {
-    pub fn new(
+    pub(super) fn new(
         db_account: NomadicAccount,
         db_profile: DbActorProfile,
     ) -> Result<Self, DatabaseTypeError> {
@@ -632,7 +632,7 @@ impl TryFrom<&Row> for AccountAdminInfo {
 
     fn try_from(row: &Row) -> Result<Self, Self::Error> {
         let profile = row.try_get("actor_profile")?;
-        let maybe_user_account: Option<DbUser> = row.try_get("user_account")?;
+        let maybe_user_account: Option<UserAccount> = row.try_get("user_account")?;
         let maybe_automated_account_type = row.try_get("automated_account_type")?;
         let is_portable = row.try_get("is_portable")?;
         let account_type = if let Some(automated_account_type) =
@@ -673,7 +673,7 @@ mod tests {
     #[test]
     fn test_user_cloned() {
         let ed25519_secret_key = generate_ed25519_key();
-        let user = User {
+        let user = UserAccountDetailed {
             ed25519_secret_key: ed25519_secret_key,
             ..Default::default()
         };
@@ -686,7 +686,7 @@ mod tests {
 
     #[test]
     fn test_public_ethereum_address_login_address_not_exposed() {
-        let user = User {
+        let user = UserAccountDetailed {
             login_address_ethereum: Some("0x1234".to_string()),
             ..Default::default()
         };
