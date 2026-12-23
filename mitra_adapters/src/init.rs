@@ -68,6 +68,7 @@ pub fn initialize_app(
         log::warn!("{}", warning);
     };
     // Should be called once for each process
+    #[expect(deprecated)]
     rustls::crypto::ring::default_provider()
         .install_default()
         .expect("failed to select rustls crypto provider");

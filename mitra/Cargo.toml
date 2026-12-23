@@ -28,7 +28,7 @@ mitra_workers = { path = "../mitra_workers" }
 # NOTE: openssl is included in lockfile because of apx_sdk/native-tls
 # NOTE: aws-lc-rs is included in lockfile because of apx_sdk/rustls-tls (default)
 # NOTE: rustls/ring is also selected in mitra_adapters
-rustls = { version = "0.23.23", default-features = false, features = ["ring"] }
+rustls = { version = "0.23.49", default-features = false, features = ["ring"] }
 apx_sdk = { path = "../apx_sdk", default-features = false, features = ["rustls-tls-no-provider"] }
 monero-rpc = { version = "0.6.0", default-features = false, features = ["rustls-tls-no-provider"] }
 

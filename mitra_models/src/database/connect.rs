@@ -27,6 +27,16 @@ pub enum DatabaseConnectionError {
     PoolError(#[from] deadpool::managed::BuildError),
 }
 
+fn create_tls_config(root_store: RootCertStore) -> TlsClientConfig {
+    #[expect(deprecated)]
+    let provider = rustls::crypto::ring::default_provider();
+    TlsClientConfig::builder_with_provider(provider.into())
+        .with_safe_default_protocol_versions()
+        .expect("safe defaults should be supported by provider")
+        .with_root_certificates(root_store)
+        .with_no_client_auth()
+}
+
 fn create_tls_connector(
     ca_file_path: &Path,
 ) -> Result<MakeRustlsConnect, DatabaseConnectionError> {
@@ -40,9 +50,7 @@ fn create_tls_connector(
         root_store.add(reader)
             .map_err(|_| DatabaseConnectionError::CertificateError)?;
     };
-    let tls_config = TlsClientConfig::builder()
-        .with_root_certificates(root_store)
-        .with_no_client_auth();
+    let tls_config = create_tls_config(root_store);
     let connector = MakeRustlsConnect::new(tls_config);
     Ok(connector)
 }
@@ -102,4 +110,15 @@ pub fn create_database_connection_pool(
         .max_size(pool_size)
         .build()?;
     Ok(db_pool)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_create_tls_config() {
+        let root_store = RootCertStore::empty();
+        let _tls_config = create_tls_config(root_store);
+    }
 }

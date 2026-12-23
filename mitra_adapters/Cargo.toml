@@ -17,7 +17,7 @@ env_logger = { version = "~0.10.2", default-features = false }
 # Used to determine the number of CPUs on the system
 num_cpus = "1.13.0"
 # Used to set crypto provider for rustls
-rustls = { version = "0.23.23", default-features = false, features = ["ring"] }
+rustls = { version = "0.23.49", default-features = false, features = ["ring"] }
 # Used for serialization and deserialization
 serde = { version = "1.0.210", features = ["derive"] }
 # Used for working with JSON
