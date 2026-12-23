@@ -210,7 +210,7 @@ pub enum AuthenticationMethod {
 
 #[derive(FromSql)]
 #[postgres(name = "user_account")]
-pub(crate) struct UserAccount {
+pub struct UserAccount {
     id: Uuid,
     password_digest: Option<String>,
     login_address_ethereum: Option<String>,
@@ -265,7 +265,7 @@ impl fmt::Display for UserAccountDetailed {
 }
 
 impl UserAccountDetailed {
-    pub(crate) fn new(
+    pub fn new(
         db_user: UserAccount,
         db_profile: DbActorProfile,
     ) -> Result<Self, DatabaseTypeError> {
