@@ -2,7 +2,7 @@ use uuid::Uuid;
 
 use mitra_config::Instance;
 use mitra_models::{
-    accounts::types::User,
+    accounts::types::UserAccountDetailed,
     activitypub::queries::add_relationship,
     database::{DatabaseClient, DatabaseError},
     groups::helpers::{join_private_group, leave_private_group},
@@ -88,7 +88,7 @@ pub async fn accept_and_add_follower(
 pub async fn follow_or_create_request(
     db_client: &mut impl DatabaseClient,
     instance: &Instance,
-    current_user: &User,
+    current_user: &UserAccountDetailed,
     target_profile: &DbActorProfile,
 ) -> Result<(), DatabaseError> {
     match create_follow_request(
@@ -162,7 +162,7 @@ pub async fn unfollow_and_leave(
 pub async fn unfollow_and_undo(
     db_client: &mut impl DatabaseClient,
     instance: &Instance,
-    source: &User,
+    source: &UserAccountDetailed,
     target: &DbActorProfile,
 ) -> Result<(), DatabaseError> {
     let maybe_follow_request_deleted = unfollow_and_leave(

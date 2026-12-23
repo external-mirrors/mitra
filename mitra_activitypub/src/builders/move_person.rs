@@ -3,7 +3,7 @@ use serde::Serialize;
 
 use mitra_config::Instance;
 use mitra_models::{
-    accounts::types::User,
+    accounts::types::UserAccountDetailed,
     database::{DatabaseClient, DatabaseError},
     profiles::types::DbActor,
 };
@@ -42,7 +42,7 @@ struct MovePerson {
 /// https://codeberg.org/fediverse/fep/src/branch/main/fep/7628/fep-7628.md
 fn build_move_person(
     instance_uri: &str,
-    sender: &User,
+    sender: &UserAccountDetailed,
     linked_actor_id: &str,
     pull_mode: bool,
 ) -> MovePerson {
@@ -70,7 +70,7 @@ fn build_move_person(
 pub async fn prepare_move_person(
     db_client: &impl DatabaseClient,
     instance: &Instance,
-    sender: &User,
+    sender: &UserAccountDetailed,
     linked_actor_id: &str,
     pull_mode: bool,
     followers: Vec<DbActor>,
@@ -103,7 +103,7 @@ mod tests {
 
     #[test]
     fn test_build_move_person() {
-        let sender = User {
+        let sender = UserAccountDetailed {
             profile: DbActorProfile::local_for_test("testuser"),
             ..Default::default()
         };

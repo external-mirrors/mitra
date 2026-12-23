@@ -2,7 +2,7 @@ use serde::Serialize;
 
 use mitra_config::Instance;
 use mitra_models::{
-    accounts::types::User,
+    accounts::types::UserAccountDetailed,
     database::{DatabaseClient, DatabaseError},
     profiles::types::DbActor,
 };
@@ -60,7 +60,7 @@ fn build_remove_person(
 async fn prepare_remove_person(
     db_client: &impl DatabaseClient,
     instance: &Instance,
-    sender: &User,
+    sender: &UserAccountDetailed,
     person: &DbActor,
     collection: LocalActorCollection,
 ) -> Result<OutgoingActivityJobData, DatabaseError> {
@@ -85,7 +85,7 @@ pub async fn prepare_remove_subscriber(
     db_client: &impl DatabaseClient,
     instance: &Instance,
     subscription_sender: &DbActor,
-    subscription_recipient: &User,
+    subscription_recipient: &UserAccountDetailed,
 ) -> Result<OutgoingActivityJobData, DatabaseError> {
     prepare_remove_person(
         db_client,

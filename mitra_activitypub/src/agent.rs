@@ -3,7 +3,7 @@ use apx_sdk::agent::{FederationAgent, HttpSigner};
 
 use mitra_config::Instance;
 use mitra_models::{
-    accounts::types::User,
+    accounts::types::UserAccountDetailed,
     profiles::types::PublicKeyType,
 };
 
@@ -48,7 +48,7 @@ pub(super) fn build_federation_agent_with_key(
 
 pub fn build_federation_agent(
     instance: &Instance,
-    maybe_user: Option<&User>,
+    maybe_user: Option<&UserAccountDetailed>,
 ) -> FederationAgent {
     let (signer_key, signer_key_id) = if let Some(user) = maybe_user {
         let actor_key = user.rsa_secret_key.clone();

@@ -18,7 +18,10 @@ use serde_json::{Value as JsonValue};
 
 use mitra_config::Instance;
 use mitra_models::{
-    accounts::types::{NomadicAccountDetailed, User},
+    accounts::types::{
+        NomadicAccountDetailed,
+        UserAccountDetailed,
+    },
     activitypub::queries::get_object,
     database::{
         DatabaseClient,
@@ -67,7 +70,7 @@ pub fn verify_activity_id(
 
 pub fn verify_activity_actor(
     instance: &Instance,
-    account: &User,
+    account: &UserAccountDetailed,
     activity: &JsonValue,
 ) -> Result<(), ValidationError> {
     let activity_actor = object_to_id(&activity["actor"])

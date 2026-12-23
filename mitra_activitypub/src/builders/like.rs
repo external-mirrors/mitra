@@ -3,7 +3,7 @@ use uuid::Uuid;
 
 use mitra_config::Instance;
 use mitra_models::{
-    accounts::types::User,
+    accounts::types::UserAccountDetailed,
     database::{DatabaseClient, DatabaseError},
     emojis::types::{CustomEmoji as DbCustomEmoji},
     posts::types::{PostDetailed, Visibility},
@@ -129,7 +129,7 @@ pub async fn prepare_like(
     db_client: &impl DatabaseClient,
     instance: &Instance,
     media_server: &MediaServer,
-    sender: &User,
+    sender: &UserAccountDetailed,
     post: &PostDetailed,
     reaction: &ReactionDetailed,
 ) -> Result<OutgoingActivityJobData, DatabaseError> {

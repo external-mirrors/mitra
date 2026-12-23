@@ -3,7 +3,7 @@ use uuid::Uuid;
 
 use mitra_config::Instance;
 use mitra_models::{
-    accounts::types::User,
+    accounts::types::UserAccountDetailed,
     database::{DatabaseClient, DatabaseError},
     posts::types::PostDetailed,
     profiles::types::DbActorProfile,
@@ -75,7 +75,7 @@ fn build_undo_like(
 pub async fn prepare_undo_like(
     db_client: &impl DatabaseClient,
     instance: &Instance,
-    sender: &User,
+    sender: &UserAccountDetailed,
     post: &PostDetailed,
     reaction_id: Uuid,
     reaction_has_deprecated_ap_id: bool,

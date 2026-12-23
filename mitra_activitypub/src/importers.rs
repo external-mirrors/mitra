@@ -50,7 +50,7 @@ use mitra_models::{
             BoxedManagedAccount,
             NomadicAccountData,
             NomadicAccountDetailed,
-            User,
+            UserAccountDetailed,
         },
     },
     database::{
@@ -174,7 +174,7 @@ pub struct ApClient {
     pub filter: FederationFilter,
     pub limits: Limits,
     pub media_storage: MediaStorage,
-    pub as_user: Option<User>,
+    pub as_user: Option<UserAccountDetailed>,
 }
 
 impl ApClient {
@@ -279,7 +279,7 @@ pub async fn get_user_by_actor_id(
     db_client: &impl DatabaseClient,
     authority: &Authority,
     actor_id: &CanonicalUri,
-) -> Result<User, DatabaseError> {
+) -> Result<UserAccountDetailed, DatabaseError> {
     let actor_id = actor_id.to_string();
     match parse_local_actor_id(authority, &actor_id) {
         Ok(UuidOrUsername::Uuid(user_id)) => {

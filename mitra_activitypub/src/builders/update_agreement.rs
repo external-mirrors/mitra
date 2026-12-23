@@ -3,7 +3,7 @@ use serde::Serialize;
 
 use mitra_config::Instance;
 use mitra_models::{
-    accounts::types::User,
+    accounts::types::UserAccountDetailed,
     database::{DatabaseClient, DatabaseError},
     invoices::types::Invoice,
     profiles::types::{DbActor, MoneroSubscription},
@@ -78,7 +78,7 @@ fn build_update_agreement(
 pub async fn prepare_update_agreement(
     db_client: &impl DatabaseClient,
     instance: &Instance,
-    sender: &User,
+    sender: &UserAccountDetailed,
     subscription_option: &MoneroSubscription,
     invoice: &Invoice,
     remote_payer: &DbActor,
@@ -116,7 +116,7 @@ mod tests {
     #[test]
     fn test_build_update_agreement() {
         let instance_uri = HttpUri::parse(INSTANCE_URI).unwrap();
-        let sender = User {
+        let sender = UserAccountDetailed {
             profile: DbActorProfile::local_for_test("testuser"),
             ..Default::default()
         };

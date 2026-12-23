@@ -469,7 +469,7 @@ mod tests {
     use serde_json::json;
     use uuid::uuid;
     use mitra_models::{
-        accounts::types::{AutomatedAccountDetailed, User},
+        accounts::types::{AutomatedAccountDetailed, UserAccountDetailed},
         profiles::types::DbActorProfile,
     };
     use super::*;
@@ -485,7 +485,7 @@ mod tests {
             .unwrap()
             .with_timezone(&Utc);
         profile.updated_at = profile.created_at;
-        let user = User { profile, ..Default::default() };
+        let user = UserAccountDetailed { profile, ..Default::default() };
         let authority = Authority::server(&instance_uri);
         let media_server = MediaServer::for_test(INSTANCE_URI);
         let actor = build_local_actor(
@@ -612,7 +612,7 @@ mod tests {
             .unwrap()
             .with_timezone(&Utc);
         profile.updated_at = profile.created_at;
-        let user = User::for_test(profile);
+        let user = UserAccountDetailed::for_test(profile);
         let authority = Authority::key_with_gateway(
             &user.ed25519_secret_key,
             &instance_uri,

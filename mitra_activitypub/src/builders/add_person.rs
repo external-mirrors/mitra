@@ -4,7 +4,7 @@ use uuid::Uuid;
 
 use mitra_config::Instance;
 use mitra_models::{
-    accounts::types::User,
+    accounts::types::UserAccountDetailed,
     database::{DatabaseClient, DatabaseError},
     profiles::types::DbActor,
 };
@@ -76,7 +76,7 @@ fn build_add_person(
 async fn prepare_add_person(
     db_client: &impl DatabaseClient,
     instance: &Instance,
-    sender: &User,
+    sender: &UserAccountDetailed,
     person: &DbActor,
     collection: LocalActorCollection,
     end_time: DateTime<Utc>,
@@ -105,7 +105,7 @@ pub async fn prepare_add_subscriber(
     db_client: &impl DatabaseClient,
     instance: &Instance,
     subscription_sender: &DbActor,
-    subscription_recipient: &User,
+    subscription_recipient: &UserAccountDetailed,
     subscription_expires_at: DateTime<Utc>,
     maybe_invoice_id: Option<Uuid>,
 ) -> Result<OutgoingActivityJobData, DatabaseError> {

@@ -19,7 +19,7 @@ use super::{
         AutomatedAccountData,
         AutomatedAccountDetailed,
         AutomatedAccountType,
-        User,
+        UserAccountDetailed,
     },
 };
 
@@ -44,7 +44,7 @@ pub async fn create_anonymous_account(
 pub async fn get_user_by_id_or_name(
     db_client: &impl DatabaseClient,
     user_id_or_name: &str,
-) -> Result<User, DatabaseError> {
+) -> Result<UserAccountDetailed, DatabaseError> {
     if let Ok(user_id) = Uuid::parse_str(user_id_or_name) {
         get_user_by_id(db_client, user_id).await
     } else {

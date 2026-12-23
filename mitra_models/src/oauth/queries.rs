@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 
 use crate::{
-    accounts::types::{DbUser, User},
+    accounts::types::{UserAccount, UserAccountDetailed},
     database::{
         catch_unique_violation,
         DatabaseClient,
@@ -100,7 +100,7 @@ pub async fn get_user_by_authorization_code(
     db_client: &impl DatabaseClient,
     client_id: Uuid,
     authorization_code: &str,
-) -> Result<(User, Vec<String>), DatabaseError> {
+) -> Result<(UserAccountDetailed, Vec<String>), DatabaseError> {
     let maybe_row = db_client.query_opt(
         "
         SELECT
@@ -123,9 +123,9 @@ pub async fn get_user_by_authorization_code(
         ],
     ).await?;
     let row = maybe_row.ok_or(DatabaseError::NotFound("authorization"))?;
-    let db_user: DbUser = row.try_get("user_account")?;
+    let db_user: UserAccount = row.try_get("user_account")?;
     let db_profile: DbActorProfile = row.try_get("actor_profile")?;
-    let user = User::new(db_user, db_profile)?;
+    let user = UserAccountDetailed::new(db_user, db_profile)?;
     let scopes: Vec<String> = row.try_get("scopes")?;
     Ok((user, scopes))
 }
@@ -257,7 +257,7 @@ pub async fn get_oauth_tokens(
 pub async fn get_user_by_oauth_token(
     db_client: &impl DatabaseClient,
     token: &str,
-) -> Result<(i32, User), DatabaseError> {
+) -> Result<(i32, UserAccountDetailed), DatabaseError> {
     let token_digest = hash_oauth_token(token);
     let maybe_row = db_client.query_opt(
         "
@@ -273,9 +273,9 @@ pub async fn get_user_by_oauth_token(
     ).await?;
     let row = maybe_row.ok_or(DatabaseError::NotFound("user"))?;
     let token_id = row.try_get("id")?;
-    let db_user: DbUser = row.try_get("user_account")?;
+    let db_user: UserAccount = row.try_get("user_account")?;
     let db_profile: DbActorProfile = row.try_get("actor_profile")?;
-    let user = User::new(db_user, db_profile)?;
+    let user = UserAccountDetailed::new(db_user, db_profile)?;
     Ok((token_id, user))
 }
 

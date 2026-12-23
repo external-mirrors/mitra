@@ -3,7 +3,7 @@ use uuid::Uuid;
 
 use mitra_config::Instance;
 use mitra_models::{
-    accounts::types::User,
+    accounts::types::UserAccountDetailed,
     database::{DatabaseClient, DatabaseError},
     profiles::types::{DbActor, DbActorProfile},
 };
@@ -69,7 +69,7 @@ pub(super) fn build_follow(
 pub async fn prepare_follow(
     db_client: &impl DatabaseClient,
     instance: &Instance,
-    sender: &User,
+    sender: &UserAccountDetailed,
     target_actor: &DbActor,
     follow_request_id: Uuid,
 ) -> Result<OutgoingActivityJobData, DatabaseError> {

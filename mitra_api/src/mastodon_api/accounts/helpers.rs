@@ -208,7 +208,7 @@ mod tests {
     use mitra_models::{
         accounts::{
             test_utils::create_test_user,
-            types::User,
+            types::UserAccountDetailed,
         },
         database::test_utils::create_test_database,
         relationships::helpers::create_follow_request,
@@ -227,7 +227,7 @@ mod tests {
 
     async fn create_users(
         db_client: &mut impl DatabaseClient,
-    ) -> (User, User) {
+    ) -> (UserAccountDetailed, UserAccountDetailed) {
         let user_1 = create_test_user(db_client, "user").await;
         let user_2 = create_test_user(db_client, "another-user").await;
         (user_1, user_2)

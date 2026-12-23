@@ -30,7 +30,7 @@ use mitra_models::{
         Permission,
         Role as DbRole,
         SharedClientConfig,
-        User,
+        UserAccountDetailed,
     },
     groups::types::GroupType,
     media::types::{MediaInfo, PartialMediaInfo},
@@ -345,7 +345,7 @@ impl Account {
     pub fn from_user(
         authority: &Authority,
         media_server: &ClientMediaServer,
-        user: User,
+        user: UserAccountDetailed,
     ) -> Self {
         let fields_sources = user.profile.extra_fields.clone()
             .into_inner().into_iter()
@@ -933,7 +933,7 @@ mod tests {
         let login_address = "0x1234";
         let mut profile = DbActorProfile::local_for_test("test");
         profile.bio_source = Some(bio_source.to_string());
-        let user = User {
+        let user = UserAccountDetailed {
             login_address_ethereum: Some(login_address.to_string()),
             profile,
             ..Default::default()

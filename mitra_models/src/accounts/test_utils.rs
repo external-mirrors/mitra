@@ -34,7 +34,7 @@ use super::{
         NomadicAccountData,
         Role,
         SharedClientConfig,
-        User,
+        UserAccountDetailed,
         UserCreateData,
     },
 };
@@ -63,7 +63,7 @@ impl Default for UserCreateData {
 pub async fn create_test_user(
     db_client: &mut impl DatabaseClient,
     username: &str,
-) -> User {
+) -> UserAccountDetailed {
     let user_data = UserCreateData {
         username: username.to_string(),
         password_digest: Some("test".to_string()),
@@ -104,7 +104,7 @@ pub async fn create_test_nomadic_account(
     create_nomadic_account(db_client, account_data).await.unwrap()
 }
 
-impl Default for User {
+impl Default for UserAccountDetailed {
     fn default() -> Self {
         let id = Uuid::new_v4();
         Self {
@@ -127,7 +127,7 @@ impl Default for User {
     }
 }
 
-impl User {
+impl UserAccountDetailed {
     pub fn for_test(profile: DbActorProfile) -> Self {
         Self {
             id: profile.id,

@@ -716,7 +716,7 @@ pub async fn fetcher_queue_executor(
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use mitra_models::accounts::types::User;
+    use mitra_models::accounts::types::UserAccountDetailed;
     use super::*;
 
     #[test]
@@ -728,7 +728,7 @@ mod tests {
     #[test]
     fn test_outgoing_queue_sort_recipients() {
         let authority = Authority::server_unchecked("https://local.example");
-        let sender = User::default();
+        let sender = UserAccountDetailed::default();
         let activity = json!({});
         let recipient_1 =
             Recipient::new("https://b.example/actor", "https://b.example/inbox");

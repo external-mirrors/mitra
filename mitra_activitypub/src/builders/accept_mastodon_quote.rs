@@ -164,7 +164,7 @@ pub fn build_quote_authorization(
 mod tests {
     use serde_json::json;
     use mitra_models::{
-        accounts::types::User,
+        accounts::types::UserAccountDetailed,
         profiles::types::DbActorProfile,
     };
     use super::*;
@@ -174,7 +174,7 @@ mod tests {
     #[test]
     fn test_build_accept_quote_request() {
         let authority = Authority::server_unchecked(INSTANCE_URI);
-        let sender = User::for_test(DbActorProfile::local_for_test("alice"));
+        let sender = UserAccountDetailed::for_test(DbActorProfile::local_for_test("alice"));
         let source_actor_id = "https://remote.example/users/bob";
         let source = DbActorProfile::remote_for_test("bob", source_actor_id);
         let quoted_object_id = Uuid::from_u128(1);
