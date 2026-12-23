@@ -36,7 +36,7 @@ mod filters;
 pub mod follow_requests;
 pub mod groups;
 pub mod instance;
-mod lists;
+pub mod lists;
 pub mod markers;
 mod media;
 mod media_proxy;
