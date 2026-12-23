@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 - Return `400 Bad Request` if object of `Undo` submitted to outbox is not found in cache.
 - Improved logging of activity forwarding.
+- Deprecated language codes are read from the database as "und".
 
 ### Fixed
 
