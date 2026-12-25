@@ -298,6 +298,9 @@ pub async fn verify_signed_request(
     if matches!(public_key, PublicKey::Ed25519(_)) {
         log::info!("Ed25519 key found");
     };
+    if matches!(public_key, PublicKey::MlDsa44(_)) {
+        log::info!("ML-DSA-44 key found");
+    };
 
     verify_http_signature(
         &signature_data,
@@ -358,6 +361,9 @@ pub async fn verify_signed_object(
             let signer = get_signer(ap_client, db_pool, &signer_id, no_fetch).await?;
             // Checking reciprocal claim `verificationMethod` <-> actor key
             let signer_key = get_signer_key(&signer, key_id.as_str())?;
+            if matches!(signer_key, PublicKey::MlDsa44(_)) {
+                log::info!("ML-DSA-44 key found");
+            };
             verify_json_signature(&signature_data, &signer_key)?;
             signer
         },
